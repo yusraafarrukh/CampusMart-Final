@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, ShieldCheck, Store } from "lucide-react";
 import { getProductById } from "@/lib/queries/marketplace";
-import { formatPriceCents, getSiteUrl } from "@/lib/format";
+import { escapeJsonLd, formatPriceCents, getSiteUrl } from "@/lib/format";
 import { ProductGallery } from "@/components/products/product-gallery";
 import { LiveStockBadge } from "@/components/products/live-stock-badge";
 import { ReservePanel } from "@/components/products/reserve-panel";
@@ -80,10 +80,8 @@ export default async function ProductDetailPage({
     },
   };
 
-  // Escape JSON-LD to prevent XSS if product title contains <script> tags
-  const escapeJsonLd = (obj: unknown): string => {
-    return JSON.stringify(obj).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
-  };
+  // JSON-LD Product structured data (M2.4 SEO), serialized with < escaped to \u003c
+  // so hostile titles can never escape the inline script block (see escapeJsonLd).
 
   return (
     <div className="space-y-14">

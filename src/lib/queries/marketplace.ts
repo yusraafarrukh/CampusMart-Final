@@ -268,9 +268,13 @@ function buildOrderBy(
 /**
  * Fetches catalogue products using keyset (cursor) pagination for API/infinite lists
  * or bounded page offset for traditional numbered pages, with N+1 eliminated.
- * 
- * Wrapped in unstable_cache to benefit from Next.js cache on both page and API routes.
- * Cursor mode now uses (createdAt, id) tuple for robust deep pagination.
+ *
+ * Wrapped in unstable_cache keyed by the validated params so revalidateTag('products')
+ * invalidates both /products and GET /api/products entries together. In cursor mode we
+ * use composite keyset tuples — (created_at, id) for recency, (price_cents, id) for
+ * price sorts, (title, id) for title sort — instead of Prisma's single-column id
+ * cursor, so deep pages stay stable without offset drift. Sorts whose ordering is
+ * not keyset-safe (popularity) fall back to numbered-page offsets.
  */
 export async function queryCatalogueProducts(opts: CatalogueQueryOptions) {
   const cacheKey = JSON.stringify({
@@ -289,36 +293,66 @@ export async function queryCatalogueProducts(opts: CatalogueQueryOptions) {
     async () => {
       const limit = Math.min(Math.max(opts.limit ?? 12, 1), 48);
       const where = buildProductWhere(opts);
-      const orderBy = buildOrderBy(opts.sort);
+      const sort = opts.sort ?? "newest";
+      const orderBy = buildOrderBy(sort);
 
-      const usingCursor = Boolean(opts.cursor);
-      const page = Math.max(opts.page ?? 1, 1);
-
-      let cursorFilter: Prisma.ProductWhereInput | undefined;
-      if (usingCursor && opts.cursor) {
+      // Decode the opaque cursor payload (base64 JSON) into a keyset tuple.
+      let cursorTuple:
+        | { createdAt: Date; id: string; priceCents: number; title: string }
+        | undefined;
+      if (opts.cursor) {
         try {
           const decoded = JSON.parse(Buffer.from(opts.cursor, "base64").toString("utf-8"));
-          const cursorCreatedAt = new Date(decoded.createdAt);
-          const cursorId = decoded.id;
-
-          // For "newest" sort (createdAt DESC, id DESC), use tuple comparison
-          if (opts.sort === "newest" || !opts.sort) {
-            cursorFilter = {
-              OR: [
-                { createdAt: { lt: cursorCreatedAt } },
-                { createdAt: cursorCreatedAt, id: { lt: cursorId } },
-              ],
-            };
-          }
-          // For other sorts, fall back to id-only cursor (simpler approach)
-          else {
-            cursorFilter = { id: { lt: cursorId } };
-          }
+          cursorTuple = {
+            createdAt: new Date(decoded.createdAt),
+            id: String(decoded.id ?? ""),
+            priceCents: Number(decoded.priceCents ?? 0),
+            title: String(decoded.title ?? ""),
+          };
+          if (Number.isNaN(cursorTuple.createdAt.getTime())) cursorTuple = undefined;
         } catch {
-          // Invalid cursor, ignore
-          cursorFilter = undefined;
+          cursorTuple = undefined;
         }
       }
+
+      // Composite keyset predicate matching each sort's orderBy (including tiebreaker direction).
+      let cursorFilter: Prisma.ProductWhereInput | undefined;
+      if (cursorTuple) {
+        if (sort === "newest") {
+          cursorFilter = {
+            OR: [
+              { createdAt: { lt: cursorTuple.createdAt } },
+              { createdAt: cursorTuple.createdAt, id: { lt: cursorTuple.id } },
+            ],
+          };
+        } else if (sort === "price_asc") {
+          cursorFilter = {
+            OR: [
+              { priceCents: { gt: cursorTuple.priceCents } },
+              { priceCents: cursorTuple.priceCents, id: { gt: cursorTuple.id } },
+            ],
+          };
+        } else if (sort === "price_desc") {
+          cursorFilter = {
+            OR: [
+              { priceCents: { lt: cursorTuple.priceCents } },
+              { priceCents: cursorTuple.priceCents, id: { lt: cursorTuple.id } },
+            ],
+          };
+        } else if (sort === "title_asc") {
+          cursorFilter = {
+            OR: [
+              { title: { gt: cursorTuple.title } },
+              { title: cursorTuple.title, id: { gt: cursorTuple.id } },
+            ],
+          };
+        }
+        // sort === "popular" ranks by aggregate counts and is not keyset-safe: numbered-page
+        // offsets are used instead, so no cursor predicate is applied for it.
+      }
+
+      const usingCursor = Boolean(cursorFilter);
+      const page = Math.max(opts.page ?? 1, 1);
 
       const finalWhere: Prisma.ProductWhereInput = cursorFilter
         ? { AND: [where, cursorFilter] }
@@ -332,19 +366,21 @@ export async function queryCatalogueProducts(opts: CatalogueQueryOptions) {
           ...(!usingCursor ? { skip: (page - 1) * limit } : {}),
           select: PRODUCT_CARD_SELECT,
         }),
-        prisma.product.count({ where }), // Count without cursor filter
+        prisma.product.count({ where }),
       ]);
 
       const hasMore = rows.length > limit;
       const pageRows = hasMore ? rows.slice(0, limit) : rows;
-      
-      // Encode next cursor as base64 JSON tuple
+
+      // Encode the next keyset tuple (all sort keys travel together so any sort can resume).
       const nextCursor =
-        hasMore && pageRows.length > 0
+        hasMore && pageRows.length > 0 && sort !== "popular"
           ? Buffer.from(
               JSON.stringify({
-                createdAt: pageRows[pageRows.length - 1]?.createdAt.toISOString(),
-                id: pageRows[pageRows.length - 1]?.id,
+                createdAt: pageRows[pageRows.length - 1].createdAt.toISOString(),
+                id: pageRows[pageRows.length - 1].id,
+                priceCents: pageRows[pageRows.length - 1].priceCents,
+                title: pageRows[pageRows.length - 1].title,
               }),
             ).toString("base64")
           : null;

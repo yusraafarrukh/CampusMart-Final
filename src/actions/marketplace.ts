@@ -8,6 +8,7 @@ import { CACHE_TAGS } from "@/lib/cache-tags";
 import { logger } from "@/lib/logger";
 import { reserveProductSchema, reviewSchema } from "@/lib/validation";
 import { calculateLineTotalCents } from "@/lib/format";
+import { canUserReviewProduct } from "@/lib/queries/private";
 
 export interface ActionResult {
   ok: boolean;
@@ -16,19 +17,23 @@ export interface ActionResult {
   orderId?: string;
 }
 
-/**
- * Concurrency-safe atomic reservation (M3.4).
- * Uses a single conditional SQL UPDATE inside a PostgreSQL transaction so two
- * simultaneous requests for the final unit can never both succeed.
- */
-export async function reserveProductAction(
-  input: { productId: string; quantity: number; notes?: string },
-): Promise<ActionResult> {
-  const user = await getCurrentUser();
-  if (!user) {
-    redirect(`/login?next=${encodeURIComponent(`/products/${input.productId}`)}`);
-  }
+export type ReserveOutcome =
+  | { ok: true; orderId: string; message: string }
+  | { ok: false; error: string; conflict?: boolean };
 
+/**
+ * Shared, concurrency-safe atomic reservation core (M3.4).
+ * Uses a single conditional SQL UPDATE inside a PostgreSQL transaction so two
+ * simultaneous requests for the final unit can never both succeed. The vendor
+ * must also be APPROVED, so a suspended storefront's listings cannot be bought.
+ *
+ * Called by both the Server Action and POST /api/orders/reserve so the atomic
+ * SQL exists in exactly one place.
+ */
+export async function reserveProductCore(
+  userId: string,
+  input: { productId: string; quantity: number; notes?: string },
+): Promise<ReserveOutcome> {
   const parsed = reserveProductSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -41,7 +46,8 @@ export async function reserveProductAction(
 
   try {
     const result = await prisma.$transaction(async (tx) => {
-      // Atomic conditional stock decrement — PostgreSQL locks the row until commit/rollback
+      // Atomic conditional stock decrement â€” PostgreSQL locks the row until commit/rollback.
+      // The vendor subquery keeps suspended vendors unreservable in the same atomic statement.
       const updated = await tx.$queryRaw<
         Array<{ id: string; price_cents: number; stock: number; vendor_id: string }>
       >`
@@ -50,6 +56,7 @@ export async function reserveProductAction(
         WHERE id = ${productId}
           AND stock >= ${quantity}
           AND status = 'PUBLISHED'
+          AND vendor_id IN (SELECT id FROM vendors WHERE status = 'APPROVED')
         RETURNING id, price_cents, stock, vendor_id
       `;
 
@@ -62,7 +69,7 @@ export async function reserveProductAction(
 
       const order = await tx.order.create({
         data: {
-          buyerId: user.id,
+          buyerId: userId,
           status: "RESERVED",
           totalCents,
           notes: notes?.trim() || null,
@@ -83,6 +90,7 @@ export async function reserveProductAction(
     if (result.kind === "out_of_stock") {
       return {
         ok: false,
+        conflict: true,
         error: "Sorry, this item just sold out or does not have enough stock remaining.",
       };
     }
@@ -94,7 +102,7 @@ export async function reserveProductAction(
     revalidatePath("/account");
 
     logger.info("product_reserved", {
-      userId: user.id,
+      userId,
       productId,
       orderId: result.orderId,
       quantity,
@@ -108,7 +116,7 @@ export async function reserveProductAction(
     };
   } catch (err) {
     logger.error("product_reserve_failed", {
-      userId: user.id,
+      userId,
       productId,
       error: err instanceof Error ? err.message : "unknown_error",
     });
@@ -118,6 +126,18 @@ export async function reserveProductAction(
     };
   }
 }
+
+export async function reserveProductAction(
+  input: { productId: string; quantity: number; notes?: string },
+): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect(`/login?next=${encodeURIComponent(`/products/${input.productId}`)}`);
+  }
+
+  return reserveProductCore(user.id, input);
+}
+
 
 /**
  * Fetch wishlist state for a product (used by client-side wishlist heart on ISR pages).
@@ -183,22 +203,20 @@ export async function toggleWishlistAction(productId: string): Promise<{
   return { ok: true, wishlisted: true };
 }
 
-export async function submitReviewAction(
-  _prevState: ActionResult,
-  formData: FormData,
-): Promise<ActionResult> {
-  const user = await getCurrentUser();
-  if (!user) {
-    const productId = String(formData.get("productId") ?? "");
-    redirect(`/login?next=${encodeURIComponent(`/products/${productId}`)}`);
-  }
+export type ReviewOutcome =
+  | { ok: true; message: string }
+  | { ok: false; error: string; conflict?: boolean };
 
-  const parsed = reviewSchema.safeParse({
-    productId: formData.get("productId"),
-    rating: formData.get("rating"),
-    body: formData.get("body"),
-  });
-
+/**
+ * Shared review submission core. Enforces verified-buyer eligibility and maps
+ * the duplicate-review unique constraint to a conflict result so both the Server
+ * Action and POST /api/reviews can surface HTTP 409 consistently.
+ */
+export async function submitReviewCore(
+  userId: string,
+  input: { productId: string; rating: number; body: string },
+): Promise<ReviewOutcome> {
+  const parsed = reviewSchema.safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
@@ -211,7 +229,7 @@ export async function submitReviewAction(
   // Enforce eligibility: only buyers with a COMPLETED order for this product may review
   const completedOrder = await prisma.order.findFirst({
     where: {
-      buyerId: user.id,
+      buyerId: userId,
       status: "COMPLETED",
       items: { some: { productId } },
     },
@@ -229,15 +247,22 @@ export async function submitReviewAction(
     await prisma.review.create({
       data: {
         productId,
-        userId: user.id,
+        userId,
         rating,
         body,
       },
     });
-  } catch {
+  } catch (err) {
+    const duplicate =
+      typeof err === "object" &&
+      err !== null &&
+      (err as { code?: string }).code === "P2002";
     return {
       ok: false,
-      error: "You have already reviewed this product.",
+      conflict: duplicate || undefined,
+      error: duplicate
+        ? "You have already reviewed this product."
+        : "Could not submit your review right now. Please try again.",
     };
   }
 
@@ -245,7 +270,42 @@ export async function submitReviewAction(
   revalidateTag(CACHE_TAGS.product(productId));
   revalidatePath(`/products/${productId}`);
 
-  logger.info("review_submitted", { userId: user.id, productId, rating });
+  logger.info("review_submitted", { userId, productId, rating });
 
   return { ok: true, message: "Thank you! Your verified review has been posted." };
+}
+
+/**
+ * Review eligibility snapshot for the client-side review block on the ISR
+ * product detail page (auth state must not be read during cached rendering).
+ */
+export async function getReviewEligibilityAction(productId: string): Promise<{
+  authenticated: boolean;
+  canReview: boolean;
+  hasReviewed: boolean;
+  hasCompletedOrder: boolean;
+}> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return { authenticated: false, canReview: false, hasReviewed: false, hasCompletedOrder: false };
+  }
+  const eligibility = await canUserReviewProduct(user.id, productId);
+  return { authenticated: true, ...eligibility };
+}
+
+export async function submitReviewAction(
+  _prevState: ActionResult,
+  formData: FormData,
+): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  if (!user) {
+    const productId = String(formData.get("productId") ?? "");
+    redirect(`/login?next=${encodeURIComponent(`/products/${productId}`)}`);
+  }
+
+  return submitReviewCore(user.id, {
+    productId: String(formData.get("productId") ?? ""),
+    rating: Number(formData.get("rating")),
+    body: String(formData.get("body") ?? ""),
+  });
 }

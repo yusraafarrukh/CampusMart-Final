@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { logger } from "@/lib/logger";
+import { logger, withTiming } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +37,7 @@ function hasValidMagicBytes(buf: Buffer, mime: string): boolean {
 }
 
 export async function POST(request: NextRequest) {
+  return withTiming("api_upload_image", { method: "POST", route: "/api/upload" }, async () => {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
@@ -103,4 +104,5 @@ export async function POST(request: NextRequest) {
     },
     { status: 201 },
   );
+  });
 }

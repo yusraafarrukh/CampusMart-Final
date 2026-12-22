@@ -1,23 +1,16 @@
 import { Star } from "lucide-react";
 import { getProductReviews } from "@/lib/queries/marketplace";
-import { canUserReviewProduct } from "@/lib/queries/private";
-import { getCurrentUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
-import { ReviewForm } from "@/components/products/review-form";
+import { ReviewEligibilityBlock } from "./review-eligibility-block";
 
 /**
  * Streamed SSR reviews section wrapped in <Suspense> inside /products/[id] (M2.2).
- * Fetches reviews independently so the product shell is never blocked.
+ * Fetches reviews independently so the product shell is never blocked. It never
+ * reads cookies/auth so the ISR cache entry stays shared across visitors; the
+ * personalized review form is a small client leaf (ReviewEligibilityBlock).
  */
 export async function ProductReviewsSection({ productId }: { productId: string }) {
-  const [{ reviews, averageRating, totalCount }, user] = await Promise.all([
-    getProductReviews(productId),
-    getCurrentUser(),
-  ]);
-
-  const eligibility = user
-    ? await canUserReviewProduct(user.id, productId)
-    : { canReview: false, hasReviewed: false, hasCompletedOrder: false };
+  const { reviews, averageRating, totalCount } = await getProductReviews(productId);
 
   return (
     <section aria-labelledby="reviews-heading" className="space-y-6">
@@ -35,17 +28,7 @@ export async function ProductReviewsSection({ productId }: { productId: string }
         </div>
       </div>
 
-      {eligibility.canReview && <ReviewForm productId={productId} />}
-      {user && eligibility.hasReviewed && (
-        <p className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5">
-          You have already submitted a verified review for this product.
-        </p>
-      )}
-      {user && !eligibility.hasCompletedOrder && !eligibility.hasReviewed && (
-        <p className="text-xs text-slate-600 bg-slate-100 rounded-xl px-4 py-2.5">
-          Verified reviews unlock once you have a completed order for this listing.
-        </p>
-      )}
+      <ReviewEligibilityBlock productId={productId} />
 
       {reviews.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">

@@ -12,6 +12,11 @@ import {
   productFormSchema,
   vendorProfileSchema,
 } from "@/lib/validation";
+import {
+  isTransitionAllowed,
+  restoresStockOnTransition,
+  type OrderStatus,
+} from "@/lib/order-transitions";
 
 export interface VendorActionState {
   ok?: boolean;
@@ -260,6 +265,9 @@ export async function updateProductAction(
 /**
  * Explicit "Publish Now" action (M2.5 / sample scenario 2):
  * sets product status to PUBLISHED and triggers immediate on-demand revalidation.
+ * REMOVED listings are soft-deleted moderation outcomes and are never resurrected;
+ * the guard is enforced both in the pre-check and in the conditional UPDATE so a
+ * race with an admin moderation cannot re-publish a removed listing.
  */
 export async function publishProductNowAction(productId: string): Promise<VendorActionState> {
   const ctx = await requireVendorContext();
@@ -267,16 +275,29 @@ export async function publishProductNowAction(productId: string): Promise<Vendor
 
   const product = await prisma.product.findFirst({
     where: { id: productId, vendorId: ctx.vendor.id },
-    select: { id: true, category: { select: { path: true } } },
+    select: { id: true, status: true, category: { select: { path: true } } },
   });
   if (!product) {
     return { ok: false, error: "Product not found or unauthorized." };
   }
+  if (product.status === "REMOVED") {
+    logger.warn("vendor_publish_removed_blocked", {
+      vendorId: ctx.vendor.id,
+      productId: product.id,
+    });
+    return {
+      ok: false,
+      error: "This listing was removed by moderation and cannot be re-published.",
+    };
+  }
 
-  await prisma.product.update({
-    where: { id: product.id },
+  const updated = await prisma.product.updateMany({
+    where: { id: product.id, vendorId: ctx.vendor.id, status: { not: "REMOVED" } },
     data: { status: "PUBLISHED" },
   });
+  if (updated.count === 0) {
+    return { ok: false, error: "Publish failed: the listing is no longer publishable." };
+  }
 
   invalidateProductCaches(product.id, ctx.vendor.slug, product.category.path);
   revalidatePath("/vendor/products");
@@ -367,6 +388,8 @@ export async function updateVendorOrderStatusAction(
     return { ok: false, error: "Invalid status update." };
   }
 
+  const target = parsed.data.status as OrderStatus;
+
   // Ownership check: order must contain at least one product belonging to this vendor
   const order = await prisma.order.findFirst({
     where: {
@@ -387,26 +410,67 @@ export async function updateVendorOrderStatusAction(
     return { ok: false, error: "Order not found or not assigned to your store." };
   }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.order.update({
-      where: { id: order.id },
-      data: { status: parsed.data.status },
+  // Pre-check the transition map against the snapshot status for a fast, clear error
+  if (!isTransitionAllowed(order.status as OrderStatus, target)) {
+    logger.warn("vendor_order_transition_rejected", {
+      vendorId: ctx.vendor.id,
+      orderId: order.id,
+      from: order.status,
+      to: target,
     });
+    return {
+      ok: false,
+      error: `Invalid status change: an order that is ${order.status.toLowerCase()} cannot move to ${target.toLowerCase()}.`,
+    };
+  }
 
-    // If transitioning INTO CANCELLED from an active state, atomically restore stock
-    if (order.status !== "CANCELLED" && parsed.data.status === "CANCELLED") {
-      for (const item of order.items) {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: { increment: item.quantity } },
-        });
+  try {
+    await prisma.$transaction(async (tx) => {
+      // Re-check status under a row lock so concurrent vendor updates cannot both
+      // act on stale snapshots (e.g. double-cancel restoring stock twice).
+      const locked = await tx.$queryRaw<Array<{ id: string; status: string }>>`
+        SELECT id, status FROM orders WHERE id = ${order.id} FOR UPDATE
+      `;
+      const lockedStatus = locked[0]?.status as OrderStatus | undefined;
+      if (!lockedStatus || !isTransitionAllowed(lockedStatus, target)) {
+        throw new Error(
+          `Order status changed concurrently; transition ${lockedStatus ?? "unknown"} -> ${target} is not allowed.`,
+        );
       }
-    }
-  });
+
+      await tx.order.update({
+        where: { id: order.id },
+        data: { status: target },
+      });
+
+      // Restore stock exactly once: only when the locked pre-state was holding stock
+      // and the target is CANCELLED. Terminal CANCELLED rows can never re-enter.
+      if (restoresStockOnTransition(lockedStatus, target)) {
+        for (const item of order.items) {
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { increment: item.quantity } },
+          });
+        }
+      }
+    });
+  } catch (err) {
+    logger.warn("vendor_order_status_update_failed", {
+      vendorId: ctx.vendor.id,
+      orderId: order.id,
+      target,
+      error: err instanceof Error ? err.message : "unknown_error",
+    });
+    return {
+      ok: false,
+      error: "Could not update the order because its status changed. Refresh and try again.",
+    };
+  }
 
   for (const item of order.items) {
     revalidateTag(CACHE_TAGS.product(item.productId));
   }
+  revalidateTag(CACHE_TAGS.products);
   revalidatePath("/vendor/orders");
   revalidatePath("/vendor/dashboard");
   revalidatePath(`/account/orders/${order.id}`);
@@ -415,8 +479,8 @@ export async function updateVendorOrderStatusAction(
     vendorId: ctx.vendor.id,
     orderId: order.id,
     from: order.status,
-    to: parsed.data.status,
+    to: target,
   });
 
-  return { ok: true, message: `Order marked as ${parsed.data.status}.` };
+  return { ok: true, message: `Order marked as ${target}.` };
 }

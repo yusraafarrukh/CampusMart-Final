@@ -2,7 +2,7 @@ import { timingSafeEqual } from "crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateRequestSchema } from "@/lib/validation";
-import { logger } from "@/lib/logger";
+import { logger, withTiming } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +15,7 @@ function isSecretValid(provided: string | null, expected: string | undefined): b
 }
 
 export async function POST(request: NextRequest) {
+  return withTiming("api_revalidate", { method: "POST", route: "/api/revalidate" }, async () => {
   const secret = process.env.REVALIDATE_SECRET;
   const provided =
     request.headers.get("x-revalidate-secret") ||
@@ -84,5 +85,6 @@ export async function POST(request: NextRequest) {
       path: parsed.data.path ?? null,
     },
     timestamp: new Date().toISOString(),
+  });
   });
 }

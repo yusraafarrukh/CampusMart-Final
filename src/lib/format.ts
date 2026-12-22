@@ -87,6 +87,21 @@ export function sanitizeNextPath(next: string | null | undefined, fallback = "/a
   return trimmed;
 }
 
+/**
+ * Serialize a JSON-LD payload for `dangerouslySetInnerHTML` safely.
+ * Escapes `<` (and `>` / line separators) so untrusted content such as a product
+ * title containing `</script><script>alert(1)</script>` can never break out of
+ * the inline JSON block and execute as markup. `JSON.stringify` output remains
+ * valid JSON because \u003c is a legal escape inside JSON string literals.
+ */
+export function escapeJsonLd(payload: unknown): string {
+  return JSON.stringify(payload)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 export function getSiteUrl(): string {
   return process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "http://localhost:3000";
 }

@@ -55,21 +55,41 @@ test.describe("CampusMart critical E2E flows", () => {
       data: { tag: "products" },
     });
     expect(unauthReval.status()).toBe(401);
+
+    const unauthReserve = await request.post("/api/orders/reserve", {
+      data: { productId: "nonexistent", quantity: 1 },
+    });
+    expect(unauthReserve.status()).toBe(401);
+    const reserveBody = await unauthReserve.json();
+    expect(reserveBody.ok).toBe(false);
+
+    const unauthReview = await request.post("/api/reviews", {
+      data: { productId: "nonexistent", rating: 5, body: "unauthorized attempt" },
+    });
+    expect(unauthReview.status()).toBe(401);
+    const reviewBody = await unauthReview.json();
+    expect(reviewBody.ok).toBe(false);
   });
 
-  test("buyer login, browse, reserve, and view order flow", async ({ page }) => {
-    await page.goto("/login");
-    await page.getByLabel("University email").fill("buyer@campusmart.edu");
-    await page.getByLabel("Password").fill("Demo1234!");
-    await page.getByRole("button", { name: "Sign in" }).click();
+  test("register (unique email), browse, reserve, and view order flow", async ({ page }) => {
+    const uniqueEmail = `e2e.buyer.${Date.now()}@campusmart.edu`;
+
+    await page.goto("/register");
+    await page.getByLabel("Full name").fill("E2E Flow Student");
+    await page.getByLabel("Email address").fill(uniqueEmail);
+    await page.getByLabel("Password").fill("E2eFlow123!");
+    await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/account/);
 
     await page.goto("/products?q=Wireless+Study+Headphones");
     await page.getByRole("link", { name: /Wireless Study Headphones/i }).first().click();
     await expect(page.getByText(/Live/i)).toBeVisible();
 
-    await page.getByRole("button", { name: /Reserve now/i }).click();
+    const reserveButton = page.getByRole("button", { name: /Reserve now/i });
+    await expect(reserveButton).toBeEnabled();
+    await reserveButton.click();
     await expect(page.getByText(/Reservation confirmed/i)).toBeVisible();
+
     await page.getByRole("link", { name: /View order details/i }).click();
     await expect(page.getByText(/ORDER ID:/i)).toBeVisible();
   });
