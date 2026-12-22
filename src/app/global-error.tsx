@@ -1,5 +1,7 @@
 "use client";
 
+import { ThemeInitScript } from "@/components/theme/theme-init";
+
 export default function GlobalError({
   error,
   reset,
@@ -8,20 +10,26 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-900 p-6 font-sans">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm">
-          <h1 className="text-2xl font-bold mb-2">Application Error</h1>
-          <p className="text-sm text-slate-600 mb-6">
+    <html
+      lang="en"
+      // The inline bootstrap re-applies the persisted palette on this standalone
+      // document before paint; attributes may differ from SSR until hydration.
+      suppressHydrationWarning
+    >
+      <body className="flex min-h-screen items-center justify-center bg-canvas p-6 font-sans text-ink">
+        <ThemeInitScript />
+        <div className="w-full max-w-md rounded-panel border border-danger-200 bg-surface p-8 text-center shadow-raised">
+          <h1 className="mb-2 text-2xl font-bold">Application Error</h1>
+          <p className="mb-6 text-sm text-ink-muted">
             CampusMart encountered a critical error while rendering the page.
           </p>
           {error.digest && (
-            <p className="text-xs text-slate-400 font-mono mb-4">Digest: {error.digest}</p>
+            <p className="mb-4 font-mono text-xs text-ink-subtle">Digest: {error.digest}</p>
           )}
           <button
             type="button"
             onClick={() => reset()}
-            className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 cursor-pointer"
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-control bg-brand-600 px-5 text-sm font-medium text-white shadow-card transition-colors hover:bg-brand-700"
           >
             Try again
           </button>

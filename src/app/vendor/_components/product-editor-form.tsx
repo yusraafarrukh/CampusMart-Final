@@ -3,8 +3,11 @@
 import { useActionState, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, ImagePlus, Trash2, UploadCloud } from "lucide-react";
+import { ImagePlus, Trash2, UploadCloud } from "lucide-react";
 import type { VendorActionState } from "@/actions/vendor";
+import { Input, Select, Textarea } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/alert";
 
 interface CategoryOption {
   id: string;
@@ -92,151 +95,117 @@ export function ProductEditorForm({
   return (
     <form
       action={formAction}
-      className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-6"
+      className="space-y-6 rounded-panel border border-subtle bg-surface p-6 shadow-card sm:p-8"
     >
       <input type="hidden" name="imagesJson" value={JSON.stringify(images)} />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div className="md:col-span-2">
-          <label htmlFor="prod-title" className="block text-sm font-medium text-slate-700 mb-1">
-            Product title
-          </label>
-          <input
-            id="prod-title"
-            name="title"
-            type="text"
-            required
-            minLength={3}
-            maxLength={120}
-            defaultValue={initial?.title}
-            placeholder="e.g. Second-Hand Calculus Textbook (9th Edition)"
-            className="w-full h-10 rounded-xl border border-slate-300 px-3.5 text-sm focus:border-indigo-500"
-          />
-          {state.fieldErrors?.title && (
-            <p className="mt-1 text-xs text-rose-600">{state.fieldErrors.title[0]}</p>
-          )}
-        </div>
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <Input
+          id="prod-title"
+          name="title"
+          type="text"
+          required
+          minLength={3}
+          maxLength={120}
+          defaultValue={initial?.title}
+          placeholder="e.g. Second-Hand Calculus Textbook (9th Edition)"
+          label="Product title"
+          wrapClassName="md:col-span-2"
+          error={state.fieldErrors?.title?.[0]}
+        />
 
-        <div>
-          <label htmlFor="prod-category" className="block text-sm font-medium text-slate-700 mb-1">
-            Category
-          </label>
-          <select
-            id="prod-category"
-            name="categoryId"
-            required
-            defaultValue={initial?.categoryId ?? categories[0]?.id}
-            className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-indigo-500"
-          >
-            {categories.map((cat) => {
-              const depth = cat.path.split("/").length - 1;
-              return (
-                <option key={cat.id} value={cat.id}>
-                  {"— ".repeat(depth)}
-                  {cat.name}
-                </option>
-              );
-            })}
-          </select>
-        </div>
+        <Select
+          id="prod-category"
+          name="categoryId"
+          required
+          defaultValue={initial?.categoryId ?? categories[0]?.id}
+          label="Category"
+        >
+          {categories.map((cat) => {
+            const depth = cat.path.split("/").length - 1;
+            return (
+              <option key={cat.id} value={cat.id}>
+                {"— ".repeat(depth)}
+                {cat.name}
+              </option>
+            );
+          })}
+        </Select>
 
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="prod-price" className="block text-sm font-medium text-slate-700 mb-1">
-              Price ($)
-            </label>
-            <input
-              id="prod-price"
-              name="price"
-              type="text"
-              inputMode="decimal"
-              required
-              defaultValue={initial?.price}
-              placeholder="24.99"
-              className="w-full h-10 rounded-xl border border-slate-300 px-3.5 text-sm focus:border-indigo-500"
-            />
-            {state.fieldErrors?.price && (
-              <p className="mt-1 text-xs text-rose-600">{state.fieldErrors.price[0]}</p>
-            )}
-          </div>
-          <div>
-            <label htmlFor="prod-stock" className="block text-sm font-medium text-slate-700 mb-1">
-              Stock qty
-            </label>
-            <input
-              id="prod-stock"
-              name="stock"
-              type="number"
-              min={0}
-              max={100000}
-              required
-              defaultValue={initial?.stock ?? 1}
-              className="w-full h-10 rounded-xl border border-slate-300 px-3.5 text-sm focus:border-indigo-500"
-            />
-          </div>
-        </div>
-
-        <div className="md:col-span-2">
-          <label htmlFor="prod-desc" className="block text-sm font-medium text-slate-700 mb-1">
-            Description &amp; campus pickup details
-          </label>
-          <textarea
-            id="prod-desc"
-            name="description"
-            rows={4}
+          <Input
+            id="prod-price"
+            name="price"
+            type="text"
+            inputMode="decimal"
             required
-            minLength={10}
-            maxLength={2500}
-            defaultValue={initial?.description}
-            placeholder="Describe condition, edition, included accessories, and where buyers can pick it up."
-            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500"
+            defaultValue={initial?.price}
+            placeholder="24.99"
+            label="Price ($)"
+            error={state.fieldErrors?.price?.[0]}
           />
-          {state.fieldErrors?.description && (
-            <p className="mt-1 text-xs text-rose-600">{state.fieldErrors.description[0]}</p>
-          )}
+          <Input
+            id="prod-stock"
+            name="stock"
+            type="number"
+            min={0}
+            max={100000}
+            required
+            defaultValue={initial?.stock ?? 1}
+            label="Stock qty"
+          />
         </div>
 
-        <div>
-          <label htmlFor="prod-status" className="block text-sm font-medium text-slate-700 mb-1">
-            Listing status
-          </label>
-          <select
-            id="prod-status"
-            name="status"
-            defaultValue={initial?.status === "DRAFT" ? "DRAFT" : "PUBLISHED"}
-            className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-indigo-500"
-          >
-            <option value="PUBLISHED">Published (visible in catalogue)</option>
-            <option value="DRAFT">Draft (hidden)</option>
-          </select>
-        </div>
+        <Textarea
+          id="prod-desc"
+          name="description"
+          rows={4}
+          required
+          minLength={10}
+          maxLength={2500}
+          defaultValue={initial?.description}
+          placeholder="Describe condition, edition, included accessories, and where buyers can pick it up."
+          label="Description & campus pickup details"
+          wrapClassName="md:col-span-2"
+          error={state.fieldErrors?.description?.[0]}
+        />
 
-        <label className="flex items-center gap-2.5 self-end pb-2 text-sm text-slate-700 cursor-pointer">
+        <Select
+          id="prod-status"
+          name="status"
+          defaultValue={initial?.status === "DRAFT" ? "DRAFT" : "PUBLISHED"}
+          label="Listing status"
+        >
+          <option value="PUBLISHED">Published (visible in catalogue)</option>
+          <option value="DRAFT">Draft (hidden)</option>
+        </Select>
+
+        <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 self-end pb-2 text-sm text-ink-muted">
           <input
             type="checkbox"
             name="isFeatured"
             defaultChecked={initial?.isFeatured ?? false}
-            className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+            className="h-4 w-4 rounded border-subtle-strong text-brand-600"
           />
           Highlight as featured listing
         </label>
       </div>
 
       {/* Image Upload Manager (M3.6 — up to 5 images) */}
-      <div className="space-y-3 border-t border-slate-100 pt-5">
+      <div className="space-y-3 border-t border-subtle pt-5">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-              <ImagePlus className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+              <ImagePlus className="h-4 w-4 text-brand-600" aria-hidden="true" />
               Product images ({images.length}/5)
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-subtle">
               JPEG, PNG, or WebP up to 2 MB each. Validated server-side (MIME + magic bytes).
             </p>
           </div>
 
-          <label className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">
-            <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
+          <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-control border border-subtle-strong bg-surface-muted px-3 text-xs font-semibold text-ink-muted shadow-card transition-colors hover:bg-surface hover:text-ink">
+            <UploadCloud className="h-4 w-4" aria-hidden="true" />
             {uploading ? "Uploading..." : "Upload image"}
             <input
               type="file"
@@ -250,17 +219,17 @@ export function ProductEditorForm({
         </div>
 
         {uploadError && (
-          <p role="alert" className="text-xs font-medium text-rose-600">
+          <Alert variant="danger" title="Upload failed">
             {uploadError}
-          </p>
+          </Alert>
         )}
 
         {images.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             {images.map((img, idx) => (
               <div
                 key={`${img.url}-${idx}`}
-                className="relative aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group"
+                className="group relative aspect-square overflow-hidden rounded-control border border-subtle bg-surface-muted"
               >
                 <Image
                   src={img.url}
@@ -273,9 +242,9 @@ export function ProductEditorForm({
                   type="button"
                   onClick={() => removeImage(idx)}
                   aria-label="Remove image"
-                  className="absolute top-1.5 right-1.5 h-7 w-7 rounded-lg bg-slate-900/75 text-white flex items-center justify-center hover:bg-rose-600 cursor-pointer"
+                  className="absolute top-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-control bg-ink/75 text-white transition-colors hover:bg-danger-600 cursor-pointer"
                 >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -284,39 +253,27 @@ export function ProductEditorForm({
       </div>
 
       {state.error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
-        >
-          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
-          <span>{state.error}</span>
-        </div>
+        <Alert variant="danger" title="Could not save listing">
+          {state.error}
+        </Alert>
       )}
 
       {state.ok && state.message && (
-        <div
-          role="status"
-          className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800"
-        >
-          <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
-          <span>{state.message}</span>
-        </div>
+        <Alert variant="success" title="Saved">
+          {state.message}
+        </Alert>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-4">
         <Link
           href="/vendor/products"
-          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="inline-flex h-11 items-center rounded-control border border-subtle-strong bg-surface px-4 text-sm font-medium text-ink-muted shadow-card transition-colors hover:bg-surface-muted hover:text-ink"
         >
           Cancel
         </Link>
-        <button
-          type="submit"
-          disabled={isPending || uploading}
-          className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 shadow-sm cursor-pointer"
-        >
+        <Button type="submit" size="lg" disabled={isPending || uploading}>
           {isPending ? "Saving..." : submitLabel}
-        </button>
+        </Button>
       </div>
     </form>
   );

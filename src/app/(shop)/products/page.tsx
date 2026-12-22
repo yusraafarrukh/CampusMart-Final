@@ -6,6 +6,7 @@ import { getAllCategories, queryCatalogueProducts } from "@/lib/queries/marketpl
 import { ProductCard } from "@/components/products/product-card";
 import { FilterSidebar } from "@/components/products/filter-sidebar";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination } from "@/components/ui/pagination";
 import { catalogueSearchParamsSchema } from "@/lib/validation";
 
 export const revalidate = 60;
@@ -73,39 +74,45 @@ export default async function ProductsPage({
     return qs ? `/products?${qs}` : "/products";
   }
 
+  const hasFilters =
+    Boolean(params.q) ||
+    Boolean(params.category) ||
+    typeof params.min === "number" ||
+    typeof params.max === "number" ||
+    inStock;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-5">
+      <div className="flex flex-col justify-between gap-3 border-b border-subtle pb-5 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-3xl font-extrabold text-slate-900">
+          <h1 className="text-3xl font-extrabold text-ink">
             {params.q ? `Results for “${params.q}”` : "Campus Catalogue"}
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="mt-1 text-sm text-ink-muted">
             Showing {catalogue.items.length} of{" "}
-            <strong className="text-slate-900">
-              {catalogue.totalCount.toLocaleString()}
-            </strong>{" "}
-            published listings
-            {params.category ? ` in ${params.category}` : ""}.
+            <strong className="text-ink">{catalogue.totalCount.toLocaleString()}</strong>{" "}
+            published listings{params.category ? ` in ${params.category}` : ""}.
           </p>
         </div>
 
-        {(params.q || params.category || typeof params.min === "number" || typeof params.max === "number" || inStock) && (
+        {hasFilters && (
           <Link
             href="/products"
-            className="text-sm font-semibold text-indigo-600 hover:text-indigo-800"
+            className="inline-flex min-h-[44px] items-center rounded-control px-1 text-sm font-semibold text-brand-600 transition-colors hover:text-brand-800"
           >
             Clear all filters
           </Link>
         )}
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-8">
-        <Suspense fallback={<div className="hidden lg:block w-64 h-96 rounded-2xl cm-skeleton" />}>
+      <div className="flex flex-col gap-8 lg:flex-row">
+        <Suspense
+          fallback={<div className="hidden h-96 w-64 rounded-panel cm-skeleton lg:block" />}
+        >
           <FilterSidebar categories={categories} />
         </Suspense>
 
-        <div className="flex-1 min-w-0 space-y-8">
+        <div className="min-w-0 flex-1 space-y-8">
           {catalogue.items.length === 0 ? (
             <EmptyState
               icon={<PackageSearch className="h-6 w-6" aria-hidden="true" />}
@@ -116,7 +123,7 @@ export default async function ProductsPage({
             />
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {catalogue.items.map((product, index) => (
                   <ProductCard
                     key={product.id}
@@ -126,43 +133,26 @@ export default async function ProductsPage({
                 ))}
               </div>
 
-              {/* Pagination controls (supports both numbered pages & keyset cursor Next) */}
-              <nav
-                aria-label="Catalogue pagination"
-                className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-6"
-              >
-                <p className="text-xs text-slate-600">
-                  Page <span className="font-semibold text-slate-900">{catalogue.page}</span> of{" "}
-                  <span className="font-semibold text-slate-900">{catalogue.totalPages}</span>
-                </p>
-
-                <div className="flex items-center gap-2">
-                  {catalogue.page > 1 && !params.cursor && (
-                    <Link
-                      href={buildPageHref(catalogue.page - 1)}
-                      className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      ← Previous
-                    </Link>
-                  )}
-                  {params.cursor && (
-                    <Link
-                      href={buildPageHref(1)}
-                      className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      ↺ Back to first page
-                    </Link>
-                  )}
-                  {catalogue.hasMore && catalogue.nextCursor && (
-                    <Link
-                      href={buildPageHref(catalogue.page + 1, catalogue.nextCursor)}
-                      className="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-                    >
-                      Next page →
-                    </Link>
-                  )}
-                </div>
-              </nav>
+              <Pagination
+                page={catalogue.page}
+                totalPages={catalogue.totalPages}
+                previous={
+                  catalogue.page > 1 && !params.cursor
+                    ? { href: buildPageHref(catalogue.page - 1), label: "Previous" }
+                    : undefined
+                }
+                resetToFirst={
+                  params.cursor ? { href: buildPageHref(1), label: "Back to first page" } : undefined
+                }
+                next={
+                  catalogue.hasMore && catalogue.nextCursor
+                    ? {
+                        href: buildPageHref(catalogue.page + 1, catalogue.nextCursor),
+                        label: "Next page",
+                      }
+                    : undefined
+                }
+              />
             </>
           )}
         </div>

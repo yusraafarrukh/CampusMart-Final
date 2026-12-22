@@ -3,15 +3,15 @@ import { SearchX } from "lucide-react";
 
 export default function AdminNotFound() {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-4">
-      <SearchX className="h-8 w-8 mx-auto text-slate-400" aria-hidden="true" />
-      <h1 className="text-xl font-bold text-slate-900">Page not found</h1>
-      <p className="text-sm text-slate-600">
+    <div className="space-y-4 rounded-panel border border-subtle bg-surface p-8 text-center shadow-card">
+      <SearchX className="mx-auto h-8 w-8 text-ink-subtle" aria-hidden="true" />
+      <h1 className="text-xl font-bold text-ink">Page not found</h1>
+      <p className="text-sm text-ink-muted">
         The admin page you requested does not exist in the moderation console.
       </p>
       <Link
         href="/admin"
-        className="inline-flex h-11 items-center rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700"
+        className="inline-flex h-11 items-center rounded-control bg-brand-600 px-5 text-sm font-semibold text-white shadow-card transition-colors hover:bg-brand-700"
       >
         Back to admin overview
       </Link>

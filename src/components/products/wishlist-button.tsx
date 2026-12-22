@@ -46,16 +46,14 @@ export function WishlistButton({
       disabled={isPending}
       aria-pressed={wishlisted}
       aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl border transition-colors cursor-pointer disabled:opacity-60 ${
-        compact ? "h-9 px-3 text-xs font-medium" : "h-11 px-4 text-sm font-medium w-full"
-      } ${
+      className={`inline-flex ${compact ? "h-11 px-3" : "h-12 w-full px-4"} items-center justify-center gap-2 rounded-control border text-xs font-semibold shadow-card transition-colors cursor-pointer disabled:opacity-60 ${
         wishlisted
-          ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
-          : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+          ? "border-danger-200 bg-danger-50 text-danger-700 hover:bg-danger-100"
+          : "border-subtle-strong bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink"
       }`}
     >
-      <Heart
-        className={`h-4 w-4 ${wishlisted ? "fill-rose-500 text-rose-500" : ""}`}
+        <Heart
+        className={`h-4 w-4 ${wishlisted ? "fill-danger-600 text-danger-600" : ""}`}
         aria-hidden="true"
       />
       {wishlisted ? "Saved to wishlist" : "Save to wishlist"}

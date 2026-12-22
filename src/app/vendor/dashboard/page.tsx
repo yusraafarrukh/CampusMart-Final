@@ -6,6 +6,9 @@ import { getVendorDashboardData } from "@/lib/queries/private";
 import { prisma } from "@/lib/prisma";
 import { formatDate, formatPriceCents, getOrderStatusLabel } from "@/lib/format";
 import { Badge, getOrderStatusBadgeVariant } from "@/components/ui/badge";
+import { StatCard } from "@/components/ui/stat-card";
+import { Card, CardHeader } from "@/components/ui/card";
+import { Alert } from "@/components/ui/alert";
 import { VendorProfileForm } from "../_components/vendor-profile-form";
 
 export const dynamic = "force-dynamic";
@@ -20,9 +23,9 @@ export default async function VendorDashboardPage() {
 
   if (!vendor) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+      <Alert variant="warning" title="No storefront linked">
         No vendor storefront is linked to this account yet.
-      </div>
+      </Alert>
     );
   }
 
@@ -35,26 +38,26 @@ export default async function VendorDashboardPage() {
   ]);
 
   const kpis = [
-    { label: "Total revenue", value: formatPriceCents(data.totalRevenueCents), icon: DollarSign },
-    { label: "Units sold", value: data.unitsSold.toLocaleString(), icon: ShoppingCart },
-    { label: "Published listings", value: `${data.publishedProducts}/${data.totalProducts}`, icon: Package },
-    { label: "Low stock alerts", value: data.lowStockProducts, icon: AlertTriangle },
+    { label: "Total revenue", value: formatPriceCents(data.totalRevenueCents), icon: <DollarSign className="h-5 w-5" aria-hidden="true" /> },
+    { label: "Units sold", value: data.unitsSold.toLocaleString(), icon: <ShoppingCart className="h-5 w-5" aria-hidden="true" /> },
+    { label: "Published listings", value: `${data.publishedProducts}/${data.totalProducts}`, icon: <Package className="h-5 w-5" aria-hidden="true" /> },
+    { label: "Low stock alerts", value: data.lowStockProducts, icon: <AlertTriangle className="h-5 w-5" aria-hidden="true" /> },
   ];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+          <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">
             Vendor Dashboard
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="mt-1 text-sm text-ink-muted">
             Manage listings, stock levels, sales, and incoming student reservations.
           </p>
         </div>
         <Link
           href="/vendor/products/new"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 shadow-xs"
+          className="inline-flex h-11 items-center gap-1.5 rounded-control bg-brand-600 px-4 text-sm font-semibold text-white shadow-card transition-colors hover:bg-brand-700"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           New product
@@ -62,53 +65,52 @@ export default async function VendorDashboardPage() {
       </div>
 
       {vendor.status === "PENDING" && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-          Your storefront is currently <strong>pending admin approval</strong>. Once approved, your listings will appear in the public catalogue.
-        </div>
+        <Alert variant="warning" title="Approval pending">
+          Your storefront is currently <strong>pending admin approval</strong>. Once approved,
+          your listings will appear in the public catalogue.
+        </Alert>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {kpis.map((k) => (
-          <div
-            key={k.label}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
-          >
-            <k.icon className="h-5 w-5 text-teal-600 mb-3" aria-hidden="true" />
-            <p className="text-2xl font-extrabold text-slate-900">{k.value}</p>
-            <p className="text-xs text-slate-500 mt-0.5">{k.label}</p>
-          </div>
+          <StatCard key={k.label} icon={k.icon} label={k.label} value={k.value} />
         ))}
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <section className="xl:col-span-7 rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">Recent incoming orders</h2>
-            <Link href="/vendor/orders" className="text-xs font-semibold text-indigo-600 hover:underline">
-              Manage all →
-            </Link>
-          </div>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <Card className="overflow-hidden xl:col-span-7">
+          <CardHeader
+            title="Recent incoming orders"
+            actions={
+              <Link
+                href="/vendor/orders"
+                className="inline-flex min-h-[32px] items-center rounded-control px-1 text-xs font-semibold text-brand-600 hover:underline"
+              >
+                Manage all →
+              </Link>
+            }
+          />
           {data.recentOrders.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-600">
+            <div className="p-8 text-center text-sm text-ink-muted">
               No incoming orders yet.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-subtle">
               {data.recentOrders.map((ord) => (
-                <div key={ord.id} className="px-6 py-4 flex items-center justify-between gap-4">
+                <div key={ord.id} className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900 truncate">
+                    <p className="truncate text-sm font-semibold text-ink">
                       {ord.items[0]?.product.title ?? "Order"}
                     </p>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="mt-0.5 text-xs text-ink-subtle">
                       {ord.buyer.name} · {formatDate(ord.createdAt)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex shrink-0 items-center gap-3">
                     <Badge variant={getOrderStatusBadgeVariant(ord.status)}>
                       {getOrderStatusLabel(ord.status)}
                     </Badge>
-                    <span className="text-sm font-bold text-slate-900">
+                    <span className="text-sm font-bold text-ink">
                       {formatPriceCents(ord.totalCents)}
                     </span>
                   </div>
@@ -116,15 +118,15 @@ export default async function VendorDashboardPage() {
               ))}
             </div>
           )}
-        </section>
+        </Card>
 
-        <section className="xl:col-span-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
-          <h2 className="text-base font-bold text-slate-900">Storefront profile</h2>
+        <Card className="space-y-4 p-6 xl:col-span-5">
+          <h2 className="text-base font-bold text-ink">Storefront profile</h2>
           <VendorProfileForm
             initialName={vendorFull?.name ?? vendor.name}
             initialDescription={vendorFull?.description ?? ""}
           />
-        </section>
+        </Card>
       </div>
     </div>
   );

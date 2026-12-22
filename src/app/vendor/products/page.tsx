@@ -6,6 +6,14 @@ import { requireRole } from "@/lib/auth";
 import { getVendorProducts } from "@/lib/queries/private";
 import { formatPriceCents, getProductStatusLabel } from "@/lib/format";
 import { Badge, getProductStatusBadgeVariant } from "@/components/ui/badge";
+import { Alert } from "@/components/ui/alert";
+import {
+  Table,
+  tableHeadClass,
+  tableHeaderCellClass,
+  tableRowClass,
+  tableCellClass,
+} from "@/components/ui/table";
 import { VendorProductRowActions } from "../_components/product-row-actions";
 
 export const dynamic = "force-dynamic";
@@ -25,9 +33,9 @@ export default async function VendorProductsPage({
 
   if (!vendor) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+      <Alert variant="warning" title="No storefront linked">
         No vendor storefront found for this account.
-      </div>
+      </Alert>
     );
   }
 
@@ -37,16 +45,17 @@ export default async function VendorProductsPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+          <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">
             My Listings ({products.length})
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Edit prices, update stock, or click Publish Now to invalidate cached catalogue pages immediately.
+          <p className="mt-1 text-sm text-ink-muted">
+            Edit prices, update stock, or click Publish Now to invalidate cached catalogue pages
+            immediately.
           </p>
         </div>
         <Link
           href="/vendor/products/new"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+          className="inline-flex h-11 items-center gap-1.5 rounded-control bg-brand-600 px-4 text-sm font-semibold text-white shadow-card transition-colors hover:bg-brand-700"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Add product
@@ -54,88 +63,86 @@ export default async function VendorProductsPage({
       </div>
 
       {created && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <Alert variant="success" title="Listing created">
           Product created and catalogue cache updated!
-        </div>
+        </Alert>
       )}
 
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-x-auto">
-        <table className="w-full text-left text-sm min-w-[700px]">
-          <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
-            <tr>
-              <th className="px-5 py-3.5 font-semibold">Product</th>
-              <th className="px-4 py-3.5 font-semibold">Price</th>
-              <th className="px-4 py-3.5 font-semibold">Stock</th>
-              <th className="px-4 py-3.5 font-semibold">Status</th>
-              <th className="px-5 py-3.5 font-semibold text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {products.map((product) => (
-              <tr key={product.id} className="hover:bg-slate-50/70">
-                <td className="px-5 py-3.5">
-                  <div className="flex items-center gap-3">
-                    <div className="relative h-11 w-14 rounded-lg overflow-hidden bg-slate-100 shrink-0">
-                      <Image
-                        src={product.images[0]?.url ?? "/images/cat-books.svg"}
-                        alt={product.title}
-                        fill
-                        sizes="56px"
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <Link
-                        href={`/products/${product.id}`}
-                        className="font-semibold text-slate-900 hover:text-indigo-700 line-clamp-1"
-                      >
-                        {product.title}
-                      </Link>
-                      <p className="text-xs text-slate-500">{product.category.name}</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-4 py-3.5 font-bold text-slate-900">
-                  {formatPriceCents(product.priceCents)}
-                </td>
-                <td className="px-4 py-3.5">
-                  <span
-                    className={`font-semibold ${
-                      product.stock === 0
-                        ? "text-rose-600"
-                        : product.stock <= 3
-                          ? "text-amber-600"
-                          : "text-slate-900"
-                    }`}
-                  >
-                    {product.stock}
-                  </span>
-                </td>
-                <td className="px-4 py-3.5">
-                  <Badge variant={getProductStatusBadgeVariant(product.status)}>
-                    {getProductStatusLabel(product.status)}
-                  </Badge>
-                </td>
-                <td className="px-5 py-3.5">
-                  <div className="flex items-center justify-end gap-2">
-                    <Link
-                      href={`/vendor/products/${product.id}/edit`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      <Pencil className="h-3 w-3" aria-hidden="true" />
-                      Edit
-                    </Link>
-                    <VendorProductRowActions
-                      productId={product.id}
-                      status={product.status}
+      <Table caption="Your product listings with price, stock, status, and management actions" minWidth="48rem">
+        <thead className={tableHeadClass}>
+          <tr>
+            <th className={tableHeaderCellClass}>Product</th>
+            <th className={tableHeaderCellClass}>Price</th>
+            <th className={tableHeaderCellClass}>Stock</th>
+            <th className={tableHeaderCellClass}>Status</th>
+            <th className={`${tableHeaderCellClass} text-right`}>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {products.map((product) => (
+            <tr key={product.id} className={tableRowClass}>
+              <td className={tableCellClass}>
+                <div className="flex items-center gap-3">
+                  <div className="relative h-11 w-14 shrink-0 overflow-hidden rounded-control bg-surface-muted">
+                    <Image
+                      src={product.images[0]?.url ?? "/images/cat-books.svg"}
+                      alt={product.title}
+                      fill
+                      sizes="56px"
+                      className="object-cover"
                     />
                   </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                  <div className="min-w-0">
+                    <Link
+                      href={`/products/${product.id}`}
+                      className="line-clamp-1 font-semibold text-ink transition-colors hover:text-brand-700"
+                    >
+                      {product.title}
+                    </Link>
+                    <p className="text-xs text-ink-subtle">{product.category.name}</p>
+                  </div>
+                </div>
+              </td>
+              <td className={`${tableCellClass} font-bold text-ink`}>
+                {formatPriceCents(product.priceCents)}
+              </td>
+              <td className={tableCellClass}>
+                <span
+                  className={`font-semibold ${
+                    product.stock === 0
+                      ? "text-danger-700"
+                      : product.stock <= 3
+                        ? "text-warning-700"
+                        : "text-ink"
+                  }`}
+                >
+                  {product.stock}
+                </span>
+              </td>
+              <td className={tableCellClass}>
+                <Badge variant={getProductStatusBadgeVariant(product.status)}>
+                  {getProductStatusLabel(product.status)}
+                </Badge>
+              </td>
+              <td className={tableCellClass}>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <Link
+                    href={`/vendor/products/${product.id}/edit`}
+                    className="inline-flex h-11 items-center gap-1 rounded-control border border-subtle-strong bg-surface px-3 text-xs font-semibold text-ink-muted shadow-card transition-colors hover:bg-surface-muted hover:text-ink"
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    Edit
+                  </Link>
+                  <VendorProductRowActions
+                    productId={product.id}
+                    status={product.status}
+                  />
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
     </div>
   );
 }

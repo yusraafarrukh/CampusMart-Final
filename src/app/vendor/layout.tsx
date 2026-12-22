@@ -23,20 +23,20 @@ export default async function VendorLayout({
   const user = await requireRole(["VENDOR", "ADMIN"], "/vendor/dashboard");
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex flex-col lg:flex-row gap-8">
-          <aside className="lg:w-64 shrink-0 space-y-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+      <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-8 lg:flex-row">
+          <aside className="shrink-0 space-y-4 lg:w-64">
+            <div className="space-y-3 rounded-card border border-subtle bg-surface p-5 shadow-card">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-teal-600">
+                <p className="text-xs font-semibold tracking-wider text-accent-600 uppercase">
                   Vendor Portal
                 </p>
-                <p className="font-bold text-slate-900 mt-0.5 truncate">
+                <p className="mt-0.5 truncate font-bold text-ink">
                   {user.vendor?.name ?? "Storefront"}
                 </p>
-                <p className="text-xs text-slate-500 truncate">{user.email}</p>
+                <p className="truncate text-xs text-ink-subtle">{user.email}</p>
               </div>
               {user.vendor && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -45,7 +45,7 @@ export default async function VendorLayout({
                   </Badge>
                   <Link
                     href={`/vendors/${user.vendor.slug}`}
-                    className="text-xs font-semibold text-indigo-600 hover:underline"
+                    className="inline-flex min-h-[32px] items-center rounded-control px-1 text-xs font-semibold text-brand-600 hover:underline"
                   >
                     View public store →
                   </Link>
@@ -53,12 +53,14 @@ export default async function VendorLayout({
               )}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+            <div className="rounded-card border border-subtle bg-surface p-3 shadow-card">
               <AreaSidebarLinks items={VENDOR_LINKS} />
             </div>
           </aside>
 
-          <main className="flex-1 min-w-0">{children}</main>
+          <main id="main-content" className="min-w-0 flex-1">
+            {children}
+          </main>
         </div>
       </div>
       <SiteFooter />

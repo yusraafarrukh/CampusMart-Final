@@ -4,6 +4,13 @@ import { requireRole } from "@/lib/auth";
 import { getAdminVendors } from "@/lib/queries/private";
 import { formatDate, getVendorStatusLabel } from "@/lib/format";
 import { Badge, getVendorStatusBadgeVariant } from "@/components/ui/badge";
+import {
+  Table,
+  tableHeadClass,
+  tableHeaderCellClass,
+  tableRowClass,
+  tableCellClass,
+} from "@/components/ui/table";
 import { VendorModerationButtons } from "../_components/moderation-buttons";
 
 export const dynamic = "force-dynamic";
@@ -19,64 +26,63 @@ export default async function AdminVendorsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+        <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">
           Vendor Management ({vendors.length})
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Approve pending campus shops or suspend non-compliant storefronts. Changes invalidate public caches immediately.
+        <p className="mt-1 text-sm text-ink-muted">
+          Approve pending campus shops or suspend non-compliant storefronts. Changes invalidate
+          public caches immediately.
         </p>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-x-auto">
-        <table className="w-full text-left text-sm min-w-[720px]">
-          <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
-            <tr>
-              <th className="px-5 py-3.5 font-semibold">Storefront</th>
-              <th className="px-4 py-3.5 font-semibold">Owner</th>
-              <th className="px-4 py-3.5 font-semibold">Listings</th>
-              <th className="px-4 py-3.5 font-semibold">Status</th>
-              <th className="px-4 py-3.5 font-semibold">Joined</th>
-              <th className="px-5 py-3.5 font-semibold text-right">Moderation</th>
+      <Table
+        caption="Vendor storefronts with owner, listing counts, status, join date, and moderation actions"
+        minWidth="52rem"
+      >
+        <thead className={tableHeadClass}>
+          <tr>
+            <th className={tableHeaderCellClass}>Storefront</th>
+            <th className={tableHeaderCellClass}>Owner</th>
+            <th className={tableHeaderCellClass}>Listings</th>
+            <th className={tableHeaderCellClass}>Status</th>
+            <th className={tableHeaderCellClass}>Joined</th>
+            <th className={`${tableHeaderCellClass} text-right`}>Moderation</th>
+          </tr>
+        </thead>
+        <tbody>
+          {vendors.map((v) => (
+            <tr key={v.id} className={tableRowClass}>
+              <td className={tableCellClass}>
+                <Link
+                  href={`/vendors/${v.slug}`}
+                  className="font-semibold text-ink transition-colors hover:text-brand-700"
+                >
+                  {v.name}
+                </Link>
+                <p className="font-mono text-xs text-ink-subtle">/s/{v.slug}</p>
+              </td>
+              <td className={tableCellClass}>
+                <p className="text-ink">{v.owner.name}</p>
+                <p className="text-xs text-ink-subtle">{v.owner.email}</p>
+              </td>
+              <td className={`${tableCellClass} font-semibold text-ink`}>
+                {v._count.products}
+              </td>
+              <td className={tableCellClass}>
+                <Badge variant={getVendorStatusBadgeVariant(v.status)}>
+                  {getVendorStatusLabel(v.status)}
+                </Badge>
+              </td>
+              <td className={`${tableCellClass} text-xs text-ink-subtle`}>
+                {formatDate(v.createdAt)}
+              </td>
+              <td className={tableCellClass}>
+                <VendorModerationButtons vendorId={v.id} currentStatus={v.status} />
+              </td>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {vendors.map((v) => (
-              <tr key={v.id} className="hover:bg-slate-50/70">
-                <td className="px-5 py-3.5">
-                  <Link
-                    href={`/vendors/${v.slug}`}
-                    className="font-semibold text-slate-900 hover:text-indigo-700"
-                  >
-                    {v.name}
-                  </Link>
-                  <p className="text-xs font-mono text-slate-500">/s/{v.slug}</p>
-                </td>
-                <td className="px-4 py-3.5">
-                  <p className="text-slate-800">{v.owner.name}</p>
-                  <p className="text-xs text-slate-500">{v.owner.email}</p>
-                </td>
-                <td className="px-4 py-3.5 font-semibold text-slate-900">
-                  {v._count.products}
-                </td>
-                <td className="px-4 py-3.5">
-                  <Badge variant={getVendorStatusBadgeVariant(v.status)}>
-                    {getVendorStatusLabel(v.status)}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3.5 text-xs text-slate-500">
-                  {formatDate(v.createdAt)}
-                </td>
-                <td className="px-5 py-3.5">
-                  <VendorModerationButtons
-                    vendorId={v.id}
-                    currentStatus={v.status}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </Table>
     </div>
   );
 }

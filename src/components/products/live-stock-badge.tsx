@@ -60,19 +60,15 @@ export function LiveStockBadge({ productId, initialStock }: LiveStockBadgeProps)
       <span
         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
           !inStock
-            ? "bg-rose-50 text-rose-700 border-rose-200"
+            ? "border-danger-200 bg-danger-50 text-danger-700"
             : lowStock
-              ? "bg-amber-50 text-amber-800 border-amber-200"
-              : "bg-emerald-50 text-emerald-700 border-emerald-200"
+              ? "border-warning-200 bg-warning-50 text-warning-800"
+              : "border-success-200 bg-success-50 text-success-800"
         }`}
       >
         <span
           className={`h-2 w-2 rounded-full ${
-            !inStock
-              ? "bg-rose-500"
-              : lowStock
-                ? "bg-amber-500 animate-pulse"
-                : "bg-emerald-500 animate-pulse"
+            !inStock ? "bg-danger-600" : lowStock ? "bg-warning-600" : "bg-success-600"
           }`}
           aria-hidden="true"
         />
@@ -82,9 +78,9 @@ export function LiveStockBadge({ productId, initialStock }: LiveStockBadgeProps)
             ? `Low stock — ${stock} left`
             : `In stock (${stock} available)`}
       </span>
-      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+      <span className="inline-flex items-center gap-1 text-[11px] text-ink-subtle">
         <RefreshCw
-          className={`h-3 w-3 ${polling ? "animate-spin text-indigo-500" : ""}`}
+          className={`h-3 w-3 ${polling ? "animate-spin text-brand-500" : ""}`}
           aria-hidden="true"
         />
         {lastUpdated ? `Live · ${lastUpdated}` : "Live stock"}

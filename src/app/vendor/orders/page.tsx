@@ -1,8 +1,18 @@
 import type { Metadata } from "next";
+import { Package } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { getVendorOrders } from "@/lib/queries/private";
 import { formatDateTime, formatPriceCents, getOrderStatusLabel } from "@/lib/format";
 import { Badge, getOrderStatusBadgeVariant } from "@/components/ui/badge";
+import { Alert } from "@/components/ui/alert";
+import { EmptyState } from "@/components/ui/empty-state";
+import {
+  Table,
+  tableHeadClass,
+  tableHeaderCellClass,
+  tableRowClass,
+  tableCellClass,
+} from "@/components/ui/table";
 import { OrderStatusSelector } from "../_components/order-status-selector";
 
 export const dynamic = "force-dynamic";
@@ -17,9 +27,9 @@ export default async function VendorOrdersPage() {
 
   if (!vendor) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+      <Alert variant="warning" title="No storefront linked">
         No vendor storefront found.
-      </div>
+      </Alert>
     );
   }
 
@@ -28,68 +38,72 @@ export default async function VendorOrdersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+        <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">
           Incoming Orders ({orders.length})
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="mt-1 text-sm text-ink-muted">
           Confirm pickup windows, mark orders completed, or cancel to automatically restore stock.
         </p>
       </div>
 
       {orders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">
-          No reservations have arrived yet.
-        </div>
+        <EmptyState
+          icon={<Package className="h-6 w-6" aria-hidden="true" />}
+          title="No reservations yet"
+          description="When students reserve your listings, their orders appear here for confirmation and pickup tracking."
+          actionLabel="Manage listings"
+          actionHref="/vendor/products"
+        />
       ) : (
-        <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-x-auto">
-          <table className="w-full text-left text-sm min-w-[720px]">
-            <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
-              <tr>
-                <th className="px-5 py-3.5 font-semibold">Order</th>
-                <th className="px-4 py-3.5 font-semibold">Buyer</th>
-                <th className="px-4 py-3.5 font-semibold">Items</th>
-                <th className="px-4 py-3.5 font-semibold">Total</th>
-                <th className="px-4 py-3.5 font-semibold">Status</th>
-                <th className="px-5 py-3.5 font-semibold">Update</th>
+        <Table
+          caption="Incoming student orders with buyer details, totals, status, and status updates"
+          minWidth="52rem"
+        >
+          <thead className={tableHeadClass}>
+            <tr>
+              <th className={tableHeaderCellClass}>Order</th>
+              <th className={tableHeaderCellClass}>Buyer</th>
+              <th className={tableHeaderCellClass}>Items</th>
+              <th className={tableHeaderCellClass}>Total</th>
+              <th className={tableHeaderCellClass}>Status</th>
+              <th className={tableHeaderCellClass}>Update</th>
+            </tr>
+          </thead>
+          <tbody>
+            {orders.map((order) => (
+              <tr key={order.id} className={tableRowClass}>
+                <td className={tableCellClass}>
+                  <p className="font-mono text-xs text-ink-muted">#{order.id.slice(-8)}</p>
+                  <p className="text-[11px] text-ink-subtle">
+                    {formatDateTime(order.createdAt)}
+                  </p>
+                </td>
+                <td className={tableCellClass}>
+                  <p className="font-semibold text-ink">{order.buyer.name}</p>
+                  <p className="text-xs text-ink-subtle">{order.buyer.email}</p>
+                </td>
+                <td className={tableCellClass}>
+                  {order.items.map((item) => (
+                    <p key={item.id} className="text-xs text-ink-muted">
+                      {item.quantity}× {item.product.title}
+                    </p>
+                  ))}
+                </td>
+                <td className={`${tableCellClass} font-bold text-ink`}>
+                  {formatPriceCents(order.totalCents)}
+                </td>
+                <td className={tableCellClass}>
+                  <Badge variant={getOrderStatusBadgeVariant(order.status)}>
+                    {getOrderStatusLabel(order.status)}
+                  </Badge>
+                </td>
+                <td className={tableCellClass}>
+                  <OrderStatusSelector orderId={order.id} currentStatus={order.status} />
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {orders.map((order) => (
-                <tr key={order.id} className="hover:bg-slate-50/70">
-                  <td className="px-5 py-3.5">
-                    <p className="font-mono text-xs text-slate-700">#{order.id.slice(-8)}</p>
-                    <p className="text-[11px] text-slate-500">{formatDateTime(order.createdAt)}</p>
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <p className="font-semibold text-slate-900">{order.buyer.name}</p>
-                    <p className="text-xs text-slate-500">{order.buyer.email}</p>
-                  </td>
-                  <td className="px-4 py-3.5">
-                    {order.items.map((item) => (
-                      <p key={item.id} className="text-xs text-slate-700">
-                        {item.quantity}× {item.product.title}
-                      </p>
-                    ))}
-                  </td>
-                  <td className="px-4 py-3.5 font-bold text-slate-900">
-                    {formatPriceCents(order.totalCents)}
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <Badge variant={getOrderStatusBadgeVariant(order.status)}>
-                      {getOrderStatusLabel(order.status)}
-                    </Badge>
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <OrderStatusSelector
-                      orderId={order.id}
-                      currentStatus={order.status}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </Table>
       )}
     </div>
   );

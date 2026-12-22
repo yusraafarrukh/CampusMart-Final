@@ -14,7 +14,10 @@ export function AreaSidebarLinks({ items }: { items: SidebarLinkItem[] }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Area navigation" className="flex flex-row lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0">
+    <nav
+      aria-label="Area navigation"
+      className="flex flex-row gap-1 overflow-x-auto pb-1 lg:flex-col lg:pb-0"
+    >
       {items.map((item) => {
         const active = item.exact
           ? pathname === item.href
@@ -25,10 +28,10 @@ export function AreaSidebarLinks({ items }: { items: SidebarLinkItem[] }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "px-3.5 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap",
+              "inline-flex min-h-[44px] items-center rounded-control px-4 text-sm font-medium transition-colors whitespace-nowrap",
               active
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
+                ? "bg-brand-600 text-white shadow-card"
+                : "text-ink-muted hover:bg-surface-muted hover:text-ink",
             )}
           >
             {item.label}

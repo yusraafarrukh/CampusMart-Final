@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { AlertCircle } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, RotateCcw } from "lucide-react";
 
 export default function AdminError({
   error,
@@ -15,28 +16,31 @@ export default function AdminError({
   }, [error]);
 
   return (
-    <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 space-y-4">
-      <div className="flex items-center gap-2 text-rose-800">
-        <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-        <h1 className="text-lg font-bold">Something went wrong in the admin console</h1>
+    <div className="space-y-4 rounded-panel border border-danger-200 bg-surface p-6 shadow-card">
+      <div className="flex items-center gap-2 text-danger-700">
+        <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
+        <h1 className="text-lg font-bold">
+          Something went wrong in the admin console
+        </h1>
       </div>
-      <p className="text-sm text-rose-700">
+      <p className="text-sm text-ink-muted">
         We could not load this moderation view. Platform data is unchanged — try again.
       </p>
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
           onClick={() => reset()}
-          className="h-11 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+          className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-control bg-brand-600 px-5 text-sm font-semibold text-white shadow-card transition-colors hover:bg-brand-700"
         >
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
           Try again
         </button>
-        <a
+        <Link
           href="/admin"
-          className="inline-flex h-11 items-center rounded-xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          className="inline-flex h-11 items-center rounded-control border border-subtle-strong bg-surface px-5 text-sm font-semibold text-ink-muted shadow-card transition-colors hover:bg-surface-muted hover:text-ink"
         >
           Back to overview
-        </a>
+        </Link>
       </div>
     </div>
   );

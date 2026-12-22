@@ -7,6 +7,7 @@ import { getBuyerWishlist } from "@/lib/queries/private";
 import { formatPriceCents } from "@/lib/format";
 import { WishlistButton } from "@/components/products/wishlist-button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Badge } from "@/components/ui/badge";
 
 export const dynamic = "force-dynamic";
 
@@ -21,8 +22,8 @@ export default async function AccountWishlistPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Saved Wishlist</h1>
-        <p className="text-sm text-slate-600 mt-1">
+        <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">Saved Wishlist</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           {items.length} saved item{items.length !== 1 ? "s" : ""} ready to reserve anytime.
         </p>
       </div>
@@ -36,17 +37,17 @@ export default async function AccountWishlistPage() {
           actionHref="/products"
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map(({ product }) => {
             const img = product.images[0]?.url ?? "/images/cat-books.svg";
             return (
               <article
                 key={product.id}
-                className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs flex flex-col"
+                className="flex flex-col overflow-hidden rounded-card border border-subtle bg-surface shadow-card"
               >
                 <Link
                   href={`/products/${product.id}`}
-                  className="relative aspect-[4/3] w-full bg-slate-100 block"
+                  className="relative block aspect-[4/3] w-full bg-surface-muted"
                 >
                   <Image
                     src={img}
@@ -56,18 +57,25 @@ export default async function AccountWishlistPage() {
                     className="object-cover"
                   />
                 </Link>
-                <div className="p-4 flex flex-1 flex-col gap-3">
+                <div className="flex flex-1 flex-col gap-3 p-4">
                   <div>
-                    <p className="text-xs text-slate-500">{product.category.name}</p>
+                    <p className="text-xs text-ink-subtle">{product.category.name}</p>
                     <Link
                       href={`/products/${product.id}`}
-                      className="text-sm font-bold text-slate-900 hover:text-indigo-700 line-clamp-2 mt-0.5"
+                      className="mt-0.5 line-clamp-2 text-sm font-bold text-ink transition-colors hover:text-brand-700"
                     >
                       {product.title}
                     </Link>
-                    <p className="text-base font-extrabold text-slate-900 mt-1.5">
-                      {formatPriceCents(product.priceCents)}
-                    </p>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <p className="text-base font-extrabold text-ink">
+                        {formatPriceCents(product.priceCents)}
+                      </p>
+                      {product.stock <= 0 ? (
+                        <Badge variant="danger">Sold out</Badge>
+                      ) : product.stock <= 3 ? (
+                        <Badge variant="warning">{product.stock} left</Badge>
+                      ) : null}
+                    </div>
                   </div>
                   <div className="mt-auto">
                     <WishlistButton

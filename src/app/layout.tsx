@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { getSiteUrl } from "@/lib/format";
+import { ThemeInitScript } from "@/components/theme/theme-init";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -47,8 +48,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${plusJakarta.variable}`}>
-      <body className="min-h-screen font-sans antialiased bg-slate-50 text-slate-900">
+    <html
+      lang="en"
+      // The pre-paint script stamps data-mode/data-theme before hydration, so the
+      // server-rendered attributes intentionally differ until the client attaches.
+      suppressHydrationWarning
+      className={`${inter.variable} ${plusJakarta.variable}`}
+    >
+      <body className="min-h-screen font-sans antialiased bg-canvas text-ink">
+        <ThemeInitScript />
+        <a
+          href="#main-content"
+          className="cm-skip absolute left-4 top-3 z-[100] rounded-control bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-pop"
+        >
+          Skip to content
+        </a>
         {children}
       </body>
     </html>

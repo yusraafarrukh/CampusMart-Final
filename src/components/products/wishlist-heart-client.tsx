@@ -48,7 +48,9 @@ export function WishlistHeartClient({ productId }: { productId: string }) {
       <button
         type="button"
         disabled
-        className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-slate-700 h-11 px-4 text-sm font-medium w-full opacity-60"
+        aria-busy="true"
+        aria-label="Loading wishlist status"
+        className="h-12 w-full rounded-control border border-subtle bg-surface text-sm font-medium text-ink-subtle shadow-card"
       >
         <Heart className="h-4 w-4" aria-hidden="true" />
         Loading...
@@ -63,14 +65,14 @@ export function WishlistHeartClient({ productId }: { productId: string }) {
       disabled={isPending}
       aria-pressed={wishlisted}
       aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl border transition-colors cursor-pointer disabled:opacity-60 h-11 px-4 text-sm font-medium w-full ${
+      className={`h-12 w-full cursor-pointer rounded-control border text-sm font-medium shadow-card transition-colors disabled:opacity-60 ${
         wishlisted
-          ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
-          : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+          ? "border-danger-200 bg-danger-50 text-danger-700 hover:bg-danger-100"
+          : "border-subtle-strong bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink"
       }`}
     >
       <Heart
-        className={`h-4 w-4 ${wishlisted ? "fill-rose-500 text-rose-500" : ""}`}
+        className={`h-4 w-4 ${wishlisted ? "fill-danger-600 text-danger-600" : ""}`}
         aria-hidden="true"
       />
       {wishlisted ? "Saved to wishlist" : "Save to wishlist"}

@@ -22,10 +22,10 @@ export default async function RegisterPage({
   if (user) redirect("/account");
 
   return (
-    <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 sm:p-9 shadow-sm space-y-6">
+    <div className="w-full max-w-md space-y-6 rounded-panel border border-subtle bg-surface p-7 shadow-raised sm:p-9">
       <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-extrabold text-slate-900">Join CampusMart</h1>
-        <p className="text-sm text-slate-600">
+        <h1 className="text-2xl font-extrabold text-ink">Join CampusMart</h1>
+        <p className="text-sm text-ink-muted">
           Reserve campus deals or open your own verified student shop.
         </p>
       </div>

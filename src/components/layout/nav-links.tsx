@@ -32,10 +32,10 @@ export function NavLinks({
             href={item.href}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "px-3 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap",
+              "inline-flex min-h-[44px] items-center rounded-control px-3.5 text-sm font-medium transition-colors whitespace-nowrap",
               isActive
-                ? "bg-indigo-50 text-indigo-700"
-                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                ? "bg-brand-50 text-brand-700"
+                : "text-ink-muted hover:bg-surface-muted hover:text-ink",
             )}
           >
             {item.label}

@@ -5,6 +5,8 @@ import { requireAuth } from "@/lib/auth";
 import { getBuyerAccountSummary } from "@/lib/queries/private";
 import { formatDate, formatPriceCents, getOrderStatusLabel } from "@/lib/format";
 import { Badge, getOrderStatusBadgeVariant } from "@/components/ui/badge";
+import { StatCard } from "@/components/ui/stat-card";
+import { Card, CardHeader } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
 
@@ -17,65 +19,67 @@ export default async function AccountPage() {
   const summary = await getBuyerAccountSummary(user.id);
 
   const stats = [
-    { label: "Total orders", value: summary.orderCount, icon: Package, href: "/account/orders" },
-    { label: "Active reservations", value: summary.activeReservations, icon: ShoppingBag, href: "/account/orders" },
-    { label: "Saved items", value: summary.wishlistCount, icon: Heart, href: "/account/wishlist" },
-    { label: "Reviews written", value: summary.reviewCount, icon: Star, href: "/account/orders" },
+    { label: "Total orders", value: summary.orderCount, icon: <Package className="h-5 w-5" aria-hidden="true" />, href: "/account/orders" },
+    { label: "Active reservations", value: summary.activeReservations, icon: <ShoppingBag className="h-5 w-5" aria-hidden="true" />, href: "/account/orders" },
+    { label: "Saved items", value: summary.wishlistCount, icon: <Heart className="h-5 w-5" aria-hidden="true" />, href: "/account/wishlist" },
+    { label: "Reviews written", value: summary.reviewCount, icon: <Star className="h-5 w-5" aria-hidden="true" />, href: "/account/orders" },
   ];
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+        <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">
           Hello, {user.name.split(" ")[0]}
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="mt-1 text-sm text-ink-muted">
           Track your private campus reservations, saved wishlist items, and verified reviews.
         </p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {stats.map((s) => (
-          <Link
-            key={s.label}
-            href={s.href}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-indigo-300 transition-colors"
-          >
-            <s.icon className="h-5 w-5 text-indigo-600 mb-3" aria-hidden="true" />
-            <p className="text-2xl font-extrabold text-slate-900">{s.value}</p>
-            <p className="text-xs text-slate-500 mt-0.5">{s.label}</p>
+          <Link key={s.label} href={s.href} className="rounded-card transition-all focus-visible:shadow-raised">
+            <StatCard icon={s.icon} label={s.label} value={s.value} className="h-full" />
           </Link>
         ))}
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900">Recent reservations</h2>
-          <Link href="/account/orders" className="text-xs font-semibold text-indigo-600 hover:text-indigo-800">
-            View all →
-          </Link>
-        </div>
+      <Card>
+        <CardHeader
+          title="Recent reservations"
+          actions={
+            <Link
+              href="/account/orders"
+              className="inline-flex min-h-[32px] items-center rounded-control px-1 text-xs font-semibold text-brand-600 transition-colors hover:text-brand-800"
+            >
+              View all →
+            </Link>
+          }
+        />
 
         {summary.recentOrders.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-600">
+          <div className="p-8 text-center text-sm text-ink-muted">
             You have no reservations yet.{" "}
-            <Link href="/products" className="text-indigo-600 font-semibold hover:underline">
+            <Link
+              href="/products"
+              className="font-semibold text-brand-600 hover:underline"
+            >
               Browse the catalogue
             </Link>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-subtle">
             {summary.recentOrders.map((order) => (
               <Link
                 key={order.id}
                 href={`/account/orders/${order.id}`}
-                className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 hover:bg-slate-50 transition-colors"
+                className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-surface-muted sm:px-6"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 truncate">
+                  <p className="truncate text-sm font-semibold text-ink">
                     {order.items[0]?.product.title ?? "Campus order"}
                   </p>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="mt-0.5 text-xs text-ink-subtle">
                     Order #{order.id.slice(-8)} · {formatDate(order.createdAt)}
                   </p>
                 </div>
@@ -83,7 +87,7 @@ export default async function AccountPage() {
                   <Badge variant={getOrderStatusBadgeVariant(order.status)}>
                     {getOrderStatusLabel(order.status)}
                   </Badge>
-                  <span className="text-sm font-bold text-slate-900">
+                  <span className="text-sm font-bold text-ink">
                     {formatPriceCents(order.totalCents)}
                   </span>
                 </div>
@@ -91,7 +95,7 @@ export default async function AccountPage() {
             ))}
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

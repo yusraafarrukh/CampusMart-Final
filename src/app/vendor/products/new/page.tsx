@@ -17,10 +17,10 @@ export default async function NewVendorProductPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+        <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">
           Create new listing
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="mt-1 text-sm text-ink-muted">
           Publish a product to your storefront with up to 5 validated images.
         </p>
       </div>

@@ -13,10 +13,19 @@ export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 function getSecretBytes(): Uint8Array {
   const secret = process.env.AUTH_SECRET;
-  if (!secret || secret.length < 16) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error("AUTH_SECRET environment variable must be set (min 16 chars).");
+
+  if (process.env.NODE_ENV === "production") {
+    // Production must always run with a strong, explicitly provisioned secret;
+    // there is deliberately no fallback path in production.
+    if (!secret || secret.length < 32) {
+      throw new Error(
+        "AUTH_SECRET environment variable must be set in production with at least 32 characters (generate with: openssl rand -base64 32).",
+      );
     }
+    return new TextEncoder().encode(secret);
+  }
+
+  if (!secret || secret.length < 16) {
     return new TextEncoder().encode("campusmart-dev-fallback-secret-do-not-use-in-prod");
   }
   return new TextEncoder().encode(secret);

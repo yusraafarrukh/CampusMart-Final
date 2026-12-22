@@ -10,6 +10,9 @@ interface CategoryOption {
   path: string;
 }
 
+const CONTROL_CLASS =
+  "w-full h-11 rounded-control border border-subtle-strong bg-surface px-3 text-sm text-ink";
+
 export function FilterSidebar({ categories }: { categories: CategoryOption[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -51,14 +54,17 @@ export function FilterSidebar({ categories }: { categories: CategoryOption[] }) 
   const formContent = (
     <form onSubmit={applyFilters} className="space-y-5">
       <div>
-        <label htmlFor="filter-sort" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
+        <label
+          htmlFor="filter-sort"
+          className="mb-2 block text-xs font-semibold tracking-wider text-ink-muted uppercase"
+        >
           Sort by
         </label>
         <select
           id="filter-sort"
           value={sort}
           onChange={(e) => setSort(e.target.value)}
-          className="w-full h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900"
+          className={CONTROL_CLASS}
         >
           <option value="newest">Newest arrivals</option>
           <option value="price_asc">Price: Low to High</option>
@@ -69,14 +75,17 @@ export function FilterSidebar({ categories }: { categories: CategoryOption[] }) 
       </div>
 
       <div>
-        <label htmlFor="filter-category" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
+        <label
+          htmlFor="filter-category"
+          className="mb-2 block text-xs font-semibold tracking-wider text-ink-muted uppercase"
+        >
           Category
         </label>
         <select
           id="filter-category"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="w-full h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900"
+          className={CONTROL_CLASS}
         >
           <option value="">All categories</option>
           {categories.map((cat) => {
@@ -93,7 +102,7 @@ export function FilterSidebar({ categories }: { categories: CategoryOption[] }) 
       </div>
 
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
+        <p className="mb-2 text-xs font-semibold tracking-wider text-ink-muted uppercase">
           Price range ($)
         </p>
         <div className="grid grid-cols-2 gap-2">
@@ -109,7 +118,7 @@ export function FilterSidebar({ categories }: { categories: CategoryOption[] }) 
               placeholder="Min"
               value={min}
               onChange={(e) => setMin(e.target.value)}
-              className="w-full h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm"
+              className={CONTROL_CLASS}
             />
           </div>
           <div>
@@ -124,18 +133,18 @@ export function FilterSidebar({ categories }: { categories: CategoryOption[] }) 
               placeholder="Max"
               value={max}
               onChange={(e) => setMax(e.target.value)}
-              className="w-full h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm"
+              className={CONTROL_CLASS}
             />
           </div>
         </div>
       </div>
 
-      <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+      <label className="flex min-h-[44px] items-center gap-2.5 text-sm text-ink-muted cursor-pointer">
         <input
           type="checkbox"
           checked={inStock}
           onChange={(e) => setInStock(e.target.checked)}
-          className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+          className="h-4 w-4 rounded border-subtle-strong text-brand-600"
         />
         In stock only
       </label>
@@ -143,14 +152,14 @@ export function FilterSidebar({ categories }: { categories: CategoryOption[] }) 
       <div className="flex flex-col gap-2 pt-2">
         <button
           type="submit"
-          className="w-full h-9 rounded-lg bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors cursor-pointer"
+          className="h-11 w-full rounded-control bg-brand-600 text-sm font-semibold text-white shadow-card transition-colors hover:bg-brand-700 cursor-pointer"
         >
           Apply filters
         </button>
         <button
           type="button"
           onClick={resetFilters}
-          className="w-full h-9 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+          className="h-11 w-full rounded-control border border-subtle-strong bg-surface text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink cursor-pointer"
         >
           Reset
         </button>
@@ -161,11 +170,11 @@ export function FilterSidebar({ categories }: { categories: CategoryOption[] }) 
   return (
     <>
       {/* Mobile drawer trigger */}
-      <div className="lg:hidden mb-4">
+      <div className="mb-4 lg:hidden">
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 shadow-xs cursor-pointer"
+          className="cm-tap inline-flex items-center gap-2 rounded-control border border-subtle-strong bg-surface px-4 text-sm font-medium text-ink-muted shadow-card transition-colors hover:bg-surface-muted hover:text-ink cursor-pointer"
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
           Filters &amp; Sort
@@ -173,11 +182,11 @@ export function FilterSidebar({ categories }: { categories: CategoryOption[] }) 
       </div>
 
       {/* Desktop sticky sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0">
-        <div className="sticky top-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
-            <Filter className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-            <h2 className="text-sm font-bold text-slate-900">Filter listings</h2>
+      <aside className="hidden w-64 shrink-0 lg:block">
+        <div className="sticky top-24 rounded-panel border border-subtle bg-surface p-5 shadow-card">
+          <div className="mb-4 flex items-center gap-2 border-b border-subtle pb-3">
+            <Filter className="h-4 w-4 text-brand-600" aria-hidden="true" />
+            <h2 className="text-sm font-bold text-ink">Filter listings</h2>
           </div>
           {formContent}
         </div>
@@ -185,22 +194,22 @@ export function FilterSidebar({ categories }: { categories: CategoryOption[] }) 
 
       {/* Mobile slide-over drawer */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Filters and sort">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-ink/45 backdrop-blur-[1px]"
             onClick={() => setDrawerOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-10 w-80 max-w-[85vw] bg-white h-full p-5 shadow-xl overflow-y-auto">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-200">
-              <h2 className="text-base font-bold text-slate-900">Filters &amp; Sort</h2>
+          <div className="relative z-10 h-full w-80 max-w-[85vw] overflow-y-auto bg-surface p-5 shadow-pop">
+            <div className="mb-4 flex items-center justify-between border-b border-subtle pb-3">
+              <h2 className="text-base font-bold text-ink">Filters &amp; Sort</h2>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close filters"
-                className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 cursor-pointer"
+                className="cm-tap flex items-center justify-center rounded-control text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink cursor-pointer"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
             {formContent}

@@ -3,12 +3,12 @@ import { cn } from "@/lib/utils";
 type BadgeVariant = "default" | "success" | "warning" | "danger" | "info" | "muted";
 
 const BADGE_CLASSES: Record<BadgeVariant, string> = {
-  default: "bg-indigo-50 text-indigo-700 border-indigo-200",
-  success: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  warning: "bg-amber-50 text-amber-800 border-amber-200",
-  danger: "bg-rose-50 text-rose-700 border-rose-200",
-  info: "bg-sky-50 text-sky-700 border-sky-200",
-  muted: "bg-slate-100 text-slate-700 border-slate-200",
+  default: "bg-brand-50 text-brand-700 border-brand-200",
+  success: "bg-success-50 text-success-800 border-success-200",
+  warning: "bg-warning-50 text-warning-800 border-warning-200",
+  danger: "bg-danger-50 text-danger-700 border-danger-200",
+  info: "bg-info-50 text-info-800 border-info-200",
+  muted: "bg-surface-muted text-ink-muted border-subtle",
 };
 
 export function Badge({

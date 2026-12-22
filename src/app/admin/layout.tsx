@@ -20,28 +20,30 @@ export default async function AdminLayout({
   const user = await requireRole(["ADMIN"], "/admin");
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex flex-col lg:flex-row gap-8">
-          <aside className="lg:w-64 shrink-0 space-y-4">
-            <div className="rounded-2xl border border-indigo-200 bg-white p-5 shadow-xs space-y-3">
+      <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-8 lg:flex-row">
+          <aside className="shrink-0 space-y-4 lg:w-64">
+            <div className="space-y-3 rounded-card border border-brand-200 bg-surface p-5 shadow-card">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+                <p className="text-xs font-semibold tracking-wider text-brand-600 uppercase">
                   Admin Console
                 </p>
-                <p className="font-bold text-slate-900 mt-0.5 truncate">{user.name}</p>
-                <p className="text-xs text-slate-500 truncate">{user.email}</p>
+                <p className="mt-0.5 truncate font-bold text-ink">{user.name}</p>
+                <p className="truncate text-xs text-ink-subtle">{user.email}</p>
               </div>
               <Badge variant="default">ADMIN</Badge>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+            <div className="rounded-card border border-subtle bg-surface p-3 shadow-card">
               <AreaSidebarLinks items={ADMIN_LINKS} />
             </div>
           </aside>
 
-          <main className="flex-1 min-w-0">{children}</main>
+          <main id="main-content" className="min-w-0 flex-1">
+            {children}
+          </main>
         </div>
       </div>
       <SiteFooter />

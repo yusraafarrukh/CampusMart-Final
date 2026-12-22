@@ -7,6 +7,7 @@ import { formatDate, getVendorStatusLabel } from "@/lib/format";
 import { Badge, getVendorStatusBadgeVariant } from "@/components/ui/badge";
 import { ProductCard } from "@/components/products/product-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -52,25 +53,34 @@ export default async function VendorStorefrontPage({
 
   return (
     <div className="space-y-8">
-      <header className="rounded-3xl border border-slate-200 bg-white p-7 sm:p-10 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
+      <Breadcrumbs
+        label="Vendor breadcrumb"
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Vendors", href: "/vendors" },
+          { label: vendor.name },
+        ]}
+      />
+
+      <header className="rounded-panel border border-subtle bg-surface p-7 shadow-card sm:p-10">
+        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
           <div className="flex items-start gap-4">
-            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white font-extrabold text-xl flex items-center justify-center shrink-0 shadow-sm">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-card bg-gradient-to-br from-brand-600 to-accent-500 text-xl font-extrabold text-white shadow-card">
               {vendor.name.slice(0, 2).toUpperCase()}
             </div>
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">
                   {vendor.name}
                 </h1>
                 <Badge variant={getVendorStatusBadgeVariant(vendor.status)}>
                   {getVendorStatusLabel(vendor.status)}
                 </Badge>
               </div>
-              <p className="text-sm sm:text-base text-slate-600 max-w-2xl">
+              <p className="max-w-2xl text-sm text-ink-muted sm:text-base">
                 {vendor.description}
               </p>
-              <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 pt-1">
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-ink-subtle">
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                   Joined {formatDate(vendor.createdAt)}
@@ -83,9 +93,9 @@ export default async function VendorStorefrontPage({
             </div>
           </div>
 
-          <div className="rounded-2xl bg-slate-50 border border-slate-200 px-5 py-3 text-center shrink-0">
-            <p className="text-2xl font-extrabold text-slate-900">{vendor.products.length}</p>
-            <p className="text-xs text-slate-500">Published items</p>
+          <div className="shrink-0 rounded-card border border-subtle bg-surface-muted px-5 py-3 text-center shadow-card">
+            <p className="text-2xl font-extrabold text-ink">{vendor.products.length}</p>
+            <p className="text-xs text-ink-subtle">Published items</p>
           </div>
         </div>
       </header>
@@ -101,12 +111,15 @@ export default async function VendorStorefrontPage({
       ) : (
         <section className="space-y-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-slate-900">Storefront catalogue</h2>
-            <Link href="/vendors" className="text-sm font-medium text-indigo-600 hover:text-indigo-800">
+            <h2 className="text-xl font-bold text-ink">Storefront catalogue</h2>
+            <Link
+              href="/vendors"
+              className="inline-flex min-h-[44px] items-center rounded-control px-1 text-sm font-medium text-brand-600 transition-colors hover:text-brand-800"
+            >
               ← All vendors
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {vendor.products.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

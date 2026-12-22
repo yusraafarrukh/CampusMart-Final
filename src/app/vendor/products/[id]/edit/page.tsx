@@ -36,11 +36,10 @@ export default async function EditVendorProductPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-          Edit listing
-        </h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Saving triggers immediate on-demand cache invalidation across the catalogue and product page.
+        <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">Edit listing</h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Saving triggers immediate on-demand cache invalidation across the catalogue and product
+          page.
         </p>
       </div>
 

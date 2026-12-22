@@ -8,6 +8,9 @@ import {
   updateVendorStatusAction,
 } from "@/actions/admin";
 
+const MODERATION_BUTTON_BASE =
+  "inline-flex h-11 items-center rounded-control border px-3 text-xs font-semibold shadow-card transition-colors disabled:opacity-50 cursor-pointer";
+
 export function VendorModerationButtons({
   vendorId,
   currentStatus,
@@ -32,7 +35,7 @@ export function VendorModerationButtons({
           type="button"
           disabled={isPending}
           onClick={() => setStatus("APPROVED")}
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
+          className={`${MODERATION_BUTTON_BASE} border-success-200 bg-success-50 text-success-700 hover:bg-success-100`}
         >
           Approve
         </button>
@@ -42,7 +45,7 @@ export function VendorModerationButtons({
           type="button"
           disabled={isPending}
           onClick={() => setStatus("SUSPENDED")}
-          className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
+          className={`${MODERATION_BUTTON_BASE} border-danger-200 bg-danger-50 text-danger-700 hover:bg-danger-100`}
         >
           Suspend
         </button>
@@ -74,10 +77,10 @@ export function ProductModerationButton({
       type="button"
       disabled={isPending}
       onClick={toggleStatus}
-      className={`rounded-lg border px-2.5 py-1 text-xs font-semibold disabled:opacity-50 cursor-pointer ${
+      className={`${MODERATION_BUTTON_BASE} ${
         currentStatus === "REMOVED"
-          ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-          : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+          ? "border-success-200 bg-success-50 text-success-700 hover:bg-success-100"
+          : "border-danger-200 bg-danger-50 text-danger-700 hover:bg-danger-100"
       }`}
     >
       {currentStatus === "REMOVED" ? "Restore" : "Remove"}
@@ -102,7 +105,7 @@ export function DeleteReviewButton({ reviewId }: { reviewId: string }) {
       type="button"
       disabled={isPending}
       onClick={handleDelete}
-      className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
+      className={`${MODERATION_BUTTON_BASE} border-danger-200 bg-danger-50 text-danger-700 hover:bg-danger-100`}
     >
       Delete
     </button>

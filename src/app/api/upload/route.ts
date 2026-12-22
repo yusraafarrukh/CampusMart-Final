@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
+import { put } from "@vercel/blob";
 import { getCurrentUser } from "@/lib/auth";
 import { logger, withTiming } from "@/lib/logger";
 
@@ -36,6 +37,20 @@ function hasValidMagicBytes(buf: Buffer, mime: string): boolean {
   return false;
 }
 
+/**
+ * Vendor image upload (M3.6).
+ *
+ * Production: images are stored in Vercel Blob when BLOB_READ_WRITE_TOKEN is
+ * present, returning a durable public URL on *.public.blob.vercel-storage.com.
+ * Local development (no token) keeps the original disk fallback under
+ * UPLOAD_DIR, served by GET /api/uploads/[filename].
+ *
+ * Every guard is enforced before any storage write, identically for both
+ * backends: authenticated vendor/admin role, multipart body, MIME allowlist,
+ * 1 byte–2 MB size bound, and magic-byte verification of the actual bytes.
+ * The five-image-per-product cap is enforced by product validation, which now
+ * accepts only allowlisted local/unsplash/blob image URLs.
+ */
 export async function POST(request: NextRequest) {
   return withTiming("api_upload_image", { method: "POST", route: "/api/upload" }, async () => {
   const user = await getCurrentUser();
@@ -81,10 +96,41 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const safeName = `${randomUUID()}.${ext}`;
+  const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+
+  // Production path: durable object storage with immutable cache headers.
+  if (blobToken) {
+    const blob = await put(safeName, buffer, {
+      access: "public",
+      contentType: file.type,
+      addRandomSuffix: true,
+      cacheControlMaxAge: 31536000,
+    });
+
+    logger.info("upload_image_blob_saved", {
+      userId: user.id,
+      filename: safeName,
+      blobUrl: blob.url,
+      sizeBytes: buffer.length,
+      mime: file.type,
+    });
+
+    return NextResponse.json(
+      {
+        ok: true,
+        url: blob.url,
+        filename: safeName,
+        sizeBytes: buffer.length,
+      },
+      { status: 201 },
+    );
+  }
+
+  // Development fallback: local disk write served by /api/uploads/[filename].
   const uploadDir = path.resolve(process.cwd(), process.env.UPLOAD_DIR || "storage/uploads");
   await mkdir(uploadDir, { recursive: true });
 
-  const safeName = `${randomUUID()}.${ext}`;
   const targetPath = path.join(uploadDir, safeName);
   await writeFile(targetPath, buffer, { flag: "wx" });
 

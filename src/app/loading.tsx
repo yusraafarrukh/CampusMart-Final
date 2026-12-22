@@ -1,15 +1,22 @@
 export default function RootLoading() {
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8" aria-busy="true" aria-label="Loading page">
-      <div className="h-10 w-64 rounded-lg cm-skeleton" />
-      <div className="h-48 w-full rounded-2xl cm-skeleton" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div
+      className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8"
+      aria-busy="true"
+      aria-label="Loading page"
+    >
+      <div className="cm-skeleton h-10 w-64 rounded-control" />
+      <div className="cm-skeleton h-48 w-full rounded-card" />
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
-            <div className="aspect-[4/3] w-full rounded-xl cm-skeleton" />
-            <div className="h-4 w-3/4 rounded cm-skeleton" />
-            <div className="h-4 w-1/2 rounded cm-skeleton" />
-            <div className="h-6 w-24 rounded cm-skeleton" />
+          <div
+            key={i}
+            className="space-y-3 rounded-card border border-subtle bg-surface p-4 shadow-card"
+          >
+            <div className="cm-skeleton aspect-[4/3] w-full rounded-control" />
+            <div className="cm-skeleton h-4 w-3/4 rounded" />
+            <div className="cm-skeleton h-4 w-1/2 rounded" />
+            <div className="cm-skeleton h-6 w-24 rounded" />
           </div>
         ))}
       </div>

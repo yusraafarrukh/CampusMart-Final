@@ -8,6 +8,7 @@ import { CACHE_TAGS } from "@/lib/cache-tags";
 import { parsePriceToCents } from "@/lib/format";
 import { logger } from "@/lib/logger";
 import {
+  isAllowedProductImageUrl,
   orderStatusUpdateSchema,
   productFormSchema,
   vendorProfileSchema,
@@ -106,8 +107,8 @@ export async function createProductAction(
     return { ok: false, error: "Selected category does not exist." };
   }
 
-  const validImages = (parsed.data.images ?? []).filter(
-    (img) => img.url.startsWith("/images/") || img.url.startsWith("/api/uploads/"),
+  const validImages = (parsed.data.images ?? []).filter((img) =>
+    isAllowedProductImageUrl(img.url),
   );
 
   const product = await prisma.product.create({
@@ -230,9 +231,7 @@ export async function updateProductAction(
     });
 
     if (images) {
-      const safeImages = images.filter(
-        (img) => img.url.startsWith("/images/") || img.url.startsWith("/api/uploads/"),
-      );
+      const safeImages = images.filter((img) => isAllowedProductImageUrl(img.url));
       if (safeImages.length > 0) {
         await tx.productImage.deleteMany({ where: { productId: existing.id } });
         await tx.productImage.createMany({

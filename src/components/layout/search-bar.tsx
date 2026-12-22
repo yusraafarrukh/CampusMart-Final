@@ -183,9 +183,8 @@ export function SearchBar({ className }: { className?: string }) {
       aria-label="Search marketplace products"
       className={className}
     >
-      <div className="relative flex items-center">
-        <Search
-          className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400"
+      <div className="relative flex items-center">        <Search
+          className="pointer-events-none absolute left-3.5 h-4 w-4 text-ink-subtle"
           aria-hidden="true"
         />
         <input
@@ -206,16 +205,16 @@ export function SearchBar({ className }: { className?: string }) {
           aria-controls={listboxId}
           aria-activedescendant={activeId}
           autoComplete="off"
-          className="w-full h-9 rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 transition-colors"
+          className="w-full h-11 rounded-control border border-subtle-strong bg-surface-muted pl-10 pr-9 text-sm text-ink placeholder:text-ink-subtle transition-colors focus:bg-surface focus:border-brand-500"
         />
         {value && (
           <button
             type="button"
             onClick={handleClear}
             aria-label="Clear search"
-            className="absolute right-2.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+            className="cm-tap absolute right-1.5 flex items-center justify-center rounded-control text-ink-subtle transition-colors hover:text-ink"
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
 
@@ -224,7 +223,7 @@ export function SearchBar({ className }: { className?: string }) {
             id={listboxId}
             role="listbox"
             aria-label="Product suggestions"
-            className="absolute top-11 left-0 right-0 z-40 max-h-80 overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg"
+            className="absolute top-[calc(100%+0.5rem)] left-0 right-0 z-40 max-h-80 overflow-auto rounded-card border border-subtle bg-surface shadow-pop"
           >
             {suggestions.map((item, index) => (
               <li
@@ -237,8 +236,8 @@ export function SearchBar({ className }: { className?: string }) {
                   e.preventDefault();
                   selectSuggestion(item.id);
                 }}
-                className={`flex items-center gap-3 px-3 py-2 cursor-pointer ${
-                  index === activeIndex ? "bg-indigo-50" : "bg-white"
+                className={`flex min-h-[44px] items-center gap-3 px-3 py-2 cursor-pointer ${
+                  index === activeIndex ? "bg-brand-50" : "bg-surface"
                 }`}
               >
                 <Image
@@ -246,14 +245,14 @@ export function SearchBar({ className }: { className?: string }) {
                   alt=""
                   width={36}
                   height={36}
-                  className="h-9 w-9 rounded-lg object-cover bg-slate-100 shrink-0"
+                  className="h-9 w-9 rounded-control bg-surface-muted object-cover shrink-0"
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-slate-900">
+                  <span className="block truncate text-sm font-medium text-ink">
                     {item.title}
                   </span>
                 </span>
-                <span className="text-xs font-semibold text-slate-700 shrink-0">
+                <span className="shrink-0 text-xs font-semibold text-ink-muted">
                   {formatPriceCents(item.priceCents)}
                 </span>
               </li>

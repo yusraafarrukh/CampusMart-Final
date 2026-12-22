@@ -1,38 +1,233 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------ */
+/* CampusMart design tokens (Phase 2 visual system + Phase 2.5 dark    */
+/* theme). Utilities consume *semantic* CSS variables, so a single     */
+/* [data-theme] attribute on <html> re-skins every surface, text,       */
+/* status colour, border and skeleton without touching components.      */
+/* ------------------------------------------------------------------ */
 @theme inline {
   --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-plus-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-500: #4f46e5;
-  --color-brand-600: #4338ca;
-  --color-brand-700: #3730a3;
-  --color-brand-900: #1e1b4b;
+  /* Brand — indigo ramp (theme-aware) */
+  --color-brand-50: var(--c-brand-50);
+  --color-brand-100: var(--c-brand-100);
+  --color-brand-200: var(--c-brand-200);
+  --color-brand-300: var(--c-brand-300);
+  --color-brand-400: var(--c-brand-400);
+  --color-brand-500: #6366f1;
+  --color-brand-600: var(--c-brand-600);
+  --color-brand-700: var(--c-brand-700);
+  --color-brand-800: var(--c-brand-800);
+  --color-brand-900: var(--c-brand-900);
 
-  --color-accent-50: #f0fdfa;
-  --color-accent-500: #14b8a6;
-  --color-accent-600: #0d9488;
-  --color-accent-700: #0f766e;
+  /* Accent — teal ramp (theme-aware) */
+  --color-accent-50: var(--c-accent-50);
+  --color-accent-100: var(--c-accent-100);
+  --color-accent-200: var(--c-accent-200);
+  --color-accent-300: var(--c-accent-300);
+  --color-accent-400: var(--c-accent-400);
+  --color-accent-500: var(--c-accent-500);
+  --color-accent-600: var(--c-accent-600);
+  --color-accent-700: var(--c-accent-700);
+  --color-accent-800: var(--c-accent-800);
+  --color-accent-900: var(--c-accent-900);
 
-  --color-surface: #ffffff;
-  --color-canvas: #f8fafc;
-  --color-border-subtle: #e2e8f0;
-  --color-ink: #0f172a;
-  --color-ink-muted: #475569;
+  /* Neutrals — semantic surfaces, borders and ink */
+  --color-surface: var(--c-surface);
+  --color-surface-muted: var(--c-surface-muted);
+  --color-canvas: var(--c-canvas);
+  --color-subtle: var(--c-subtle);
+  --color-subtle-strong: var(--c-subtle-strong);
+  --color-ink: var(--c-ink);
+  --color-ink-muted: var(--c-ink-muted);
+  --color-ink-subtle: var(--c-ink-subtle);
+
+  /* Hero panels keep a fixed deep navy base in both themes. */
+  --color-hero: var(--c-hero);
+
+  /* Status colours (each ramp is theme-aware for AA contrast) */
+  --color-success-50: var(--c-success-50);
+  --color-success-100: var(--c-success-100);
+  --color-success-200: var(--c-success-200);
+  --color-success-600: var(--c-success-600);
+  --color-success-700: var(--c-success-700);
+  --color-success-800: var(--c-success-800);
+  --color-warning-50: var(--c-warning-50);
+  --color-warning-100: var(--c-warning-100);
+  --color-warning-200: var(--c-warning-200);
+  --color-warning-600: var(--c-warning-600);
+  --color-warning-700: var(--c-warning-700);
+  --color-warning-800: var(--c-warning-800);
+  --color-danger-50: var(--c-danger-50);
+  --color-danger-100: var(--c-danger-100);
+  --color-danger-200: var(--c-danger-200);
+  --color-danger-600: var(--c-danger-600);
+  --color-danger-700: var(--c-danger-700);
+  --color-danger-800: var(--c-danger-800);
+  --color-info-50: var(--c-info-50);
+  --color-info-100: var(--c-info-100);
+  --color-info-200: var(--c-info-200);
+  --color-info-600: var(--c-info-600);
+  --color-info-700: var(--c-info-700);
+  --color-info-800: var(--c-info-800);
+
+  /* Radii */
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-panel: 1.25rem;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  --shadow-raised: 0 4px 14px -4px rgb(15 23 42 / 0.12);
+  --shadow-pop: 0 12px 32px -8px rgb(15 23 42 / 0.22);
+}
+
+/* ----------------------------- LIGHT THEME ----------------------------- */
+:root {
+  --c-brand-50: #eef2ff;
+  --c-brand-100: #e0e7ff;
+  --c-brand-200: #c7d2fe;
+  --c-brand-300: #a5b4fc;
+  --c-brand-400: #818cf8;
+  --c-brand-600: #4338ca;
+  --c-brand-700: #3730a3;
+  --c-brand-800: #312e81;
+  --c-brand-900: #1e1b4b;
+
+  --c-accent-50: #f0fdfa;
+  --c-accent-100: #ccfbf1;
+  --c-accent-200: #99f6e4;
+  --c-accent-300: #5eead4;
+  --c-accent-400: #2dd4bf;
+  --c-accent-500: #14b8a6;
+  --c-accent-600: #0d9488;
+  --c-accent-700: #0f766e;
+  --c-accent-800: #115e59;
+  --c-accent-900: #134e4a;
+
+  --c-surface: #ffffff;
+  --c-surface-muted: #f8fafc;
+  --c-canvas: #f8fafc;
+  --c-subtle: #e2e8f0;
+  --c-subtle-strong: #cbd5e1;
+  --c-ink: #0f172a;
+  --c-ink-muted: #475569;
+  --c-ink-subtle: #64748b;
+
+  --c-hero: #0f172a;
+
+  --c-success-50: #ecfdf5;
+  --c-success-100: #d1fae5;
+  --c-success-200: #a7f3d0;
+  --c-success-600: #059669;
+  --c-success-700: #047857;
+  --c-success-800: #065f46;
+  --c-warning-50: #fffbeb;
+  --c-warning-100: #fef3c7;
+  --c-warning-200: #fde68a;
+  --c-warning-600: #d97706;
+  --c-warning-700: #b45309;
+  --c-warning-800: #92400e;
+  --c-danger-50: #fff1f2;
+  --c-danger-100: #ffe4e6;
+  --c-danger-200: #fecdd3;
+  --c-danger-600: #e11d48;
+  --c-danger-700: #be123c;
+  --c-danger-800: #9f1239;
+  --c-info-50: #f0f9ff;
+  --c-info-100: #e0f2fe;
+  --c-info-200: #bae6fd;
+  --c-info-600: #0284c7;
+  --c-info-700: #0369a1;
+  --c-info-800: #075985;
+
+  --c-skeleton-a: #e2e8f0;
+  --c-skeleton-b: #f1f5f9;
+}
+
+/* ------------------------------ DARK THEME ----------------------------- */
+/* Deep charcoal canvas (never pure black), elevated charcoal surfaces, */
+/* high-contrast white ink, and remapped status ramps so the very same   */
+/* badge/alert utility classes stay WCAG AA in the dark.                */
+[data-theme="dark"] {
+  --c-brand-50: #1b1e3f;
+  --c-brand-100: #232856;
+  --c-brand-200: #2f3570;
+  --c-brand-300: #a5b4fc;
+  --c-brand-400: #818cf8;
+  --c-brand-600: #4f46e5;
+  --c-brand-700: #6366f1;
+  --c-brand-800: #818cf8;
+  --c-brand-900: #c7d2fe;
+
+  --c-accent-50: #062e2b;
+  --c-accent-100: #0a3f3a;
+  --c-accent-200: #0f5149;
+  --c-accent-300: #5eead4;
+  --c-accent-400: #2dd4bf;
+  --c-accent-500: #14b8a6;
+  --c-accent-600: #0d9488;
+  --c-accent-700: #14b8a6;
+  --c-accent-800: #2dd4bf;
+  --c-accent-900: #5eead4;
+
+  --c-surface: #161a21;
+  --c-surface-muted: #1b202a;
+  --c-canvas: #0e1116;
+  --c-subtle: #262c38;
+  --c-subtle-strong: #39404f;
+  --c-ink: #f2f5f9;
+  --c-ink-muted: #b9c2cf;
+  --c-ink-subtle: #9aa6b6;
+
+  --c-hero: #0b0f16;
+
+  --c-success-50: #062018;
+  --c-success-100: #0a2c20;
+  --c-success-200: #14503c;
+  --c-success-600: #10b981;
+  --c-success-700: #34d399;
+  --c-success-800: #6ee7b7;
+  --c-warning-50: #241703;
+  --c-warning-100: #2e1d06;
+  --c-warning-200: #4a3009;
+  --c-warning-600: #f59e0b;
+  --c-warning-700: #fbbf24;
+  --c-warning-800: #fcd34d;
+  --c-danger-50: #2a0d14;
+  --c-danger-100: #38121c;
+  --c-danger-200: #55202c;
+  --c-danger-600: #f43f5e;
+  --c-danger-700: #fb7185;
+  --c-danger-800: #fda4af;
+  --c-info-50: #0a1b2a;
+  --c-info-100: #0f2438;
+  --c-info-200: #173a52;
+  --c-info-600: #38bdf8;
+  --c-info-700: #7dd3fc;
+  --c-info-800: #bae6fd;
+
+  --c-skeleton-a: #1f242e;
+  --c-skeleton-b: #262c38;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
   }
 
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
-    overflow-x: hidden;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4 {
@@ -40,10 +235,83 @@
     letter-spacing: -0.02em;
   }
 
+  /* Visible, high-contrast keyboard focus everywhere (WCAG 2.4.7/1.4.11). */
   :focus-visible {
-    outline: 2px solid #4f46e5;
+    outline: 2px solid var(--color-brand-500);
     outline-offset: 2px;
+    border-radius: 4px;
   }
+
+  ::selection {
+    background-color: var(--color-brand-100);
+    color: var(--color-brand-900);
+  }
+}
+
+/* Skip-to-content link: invisible until focused by keyboard. */
+.cm-skip {
+  position: absolute;
+  left: 1rem;
+  top: 0.75rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  transition: transform 150ms ease;
+}
+.cm-skip:focus-visible {
+  transform: translateY(0);
+}
+
+/* Minimum comfortable touch target for compact icon-only controls. */
+.cm-tap {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Dark-theme link/status text corrections: numeric ramps that double as both
+   button backgrounds and foreground text get a lighter foreground mapping so
+   links and inline status text keep AA contrast on charcoal surfaces. */
+[data-theme="dark"] .text-brand-600,
+[data-theme="dark"] .text-brand-700,
+[data-theme="dark"] .text-brand-800 {
+  color: var(--c-brand-300);
+}
+[data-theme="dark"] .text-accent-600,
+[data-theme="dark"] .text-accent-700 {
+  color: var(--c-accent-300);
+}
+[data-theme="dark"] .text-success-600,
+[data-theme="dark"] .text-success-700,
+[data-theme="dark"] .text-success-800 {
+  color: var(--c-success-800);
+}
+[data-theme="dark"] .text-warning-600,
+[data-theme="dark"] .text-warning-700,
+[data-theme="dark"] .text-warning-800 {
+  color: var(--c-warning-800);
+}
+[data-theme="dark"] .text-danger-600,
+[data-theme="dark"] .text-danger-700,
+[data-theme="dark"] .text-danger-800 {
+  color: var(--c-danger-800);
+}
+[data-theme="dark"] .text-info-600,
+[data-theme="dark"] .text-info-700,
+[data-theme="dark"] .text-info-800 {
+  color: var(--c-info-800);
+}
+[data-theme="dark"] .fill-warning-400 {
+  fill: var(--c-warning-800);
+}
+
+/* Elevation reads as soft occlusion rather than light spill in the dark. */
+[data-theme="dark"] .shadow-card {
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.45);
+}
+[data-theme="dark"] .shadow-raised {
+  box-shadow: 0 6px 18px -6px rgb(0 0 0 / 0.6);
+}
+[data-theme="dark"] .shadow-pop {
+  box-shadow: 0 14px 36px -10px rgb(0 0 0 / 0.7);
 }
 
 @keyframes cm-fade-in-up {
@@ -71,7 +339,31 @@
 }
 
 .cm-skeleton {
-  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background: linear-gradient(
+    90deg,
+    var(--c-skeleton-a) 25%,
+    var(--c-skeleton-b) 50%,
+    var(--c-skeleton-a) 75%
+  );
   background-size: 200% 100%;
   animation: cm-shimmer 1.4s ease-in-out infinite;
+}
+
+/* Respect users who prefer reduced motion: strip all decorative motion. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .cm-skeleton {
+    animation: none;
+    background: var(--color-subtle);
+  }
 }

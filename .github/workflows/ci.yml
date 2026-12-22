@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    # Postgres service powers prisma migrate deploy, a small seed, and the
+    # production build (ISR prerendering executes real queries).
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: campusmart
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      # Placeholder credentials local to the ephemeral CI service container.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/campusmart?schema=public&connection_limit=1
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/campusmart?schema=public
+      AUTH_SECRET: ci-placeholder-secret-at-least-32-characters-long
+      REVALIDATE_SECRET: ci-placeholder-revalidate-secret
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      BLOB_READ_WRITE_TOKEN: ""
+      UPLOAD_DIR: storage/uploads
+      SEED_VENDORS: "3"
+      SEED_PRODUCTS: "20"
+      SEED_USERS: "10"
+      SEED_ORDERS: "20"
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npx vitest run
+
+      - name: Apply migrations
+        run: npx prisma migrate deploy
+
+      - name: Seed small dataset
+        run: npm run db:seed
+
+      - name: Production build
+        run: npm run build

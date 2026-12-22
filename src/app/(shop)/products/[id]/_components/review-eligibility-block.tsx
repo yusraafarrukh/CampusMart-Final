@@ -40,7 +40,7 @@ export function ReviewEligibilityBlock({ productId }: { productId: string }) {
       <div
         aria-busy="true"
         aria-label="Loading review status"
-        className="h-16 rounded-2xl cm-skeleton"
+        className="h-20 rounded-card cm-skeleton"
       />
     );
   }
@@ -51,7 +51,7 @@ export function ReviewEligibilityBlock({ productId }: { productId: string }) {
 
   if (state.authenticated && state.hasReviewed) {
     return (
-      <p className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5">
+      <p className="rounded-control border border-success-200 bg-success-50 px-4 py-2.5 text-xs font-medium text-success-800">
         You have already submitted a verified review for this product.
       </p>
     );
@@ -59,14 +59,14 @@ export function ReviewEligibilityBlock({ productId }: { productId: string }) {
 
   if (state.authenticated && !state.hasCompletedOrder) {
     return (
-      <p className="text-xs text-slate-600 bg-slate-100 rounded-xl px-4 py-2.5">
+      <p className="rounded-control bg-surface-muted px-4 py-2.5 text-xs text-ink-muted">
         Verified reviews unlock once you have a completed order for this listing.
       </p>
     );
   }
 
   return (
-    <p className="text-xs text-slate-600 bg-slate-100 rounded-xl px-4 py-2.5">
+    <p className="rounded-control bg-surface-muted px-4 py-2.5 text-xs text-ink-muted">
       Sign in as a buyer with a completed order to leave a verified review.
     </p>
   );

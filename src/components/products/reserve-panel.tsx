@@ -77,19 +77,19 @@ export function ReservePanel({
         <div>
           <label
             htmlFor="reserve-qty"
-            className="block text-xs font-medium text-slate-600 mb-1"
+            className="mb-1.5 block text-xs font-medium text-ink-muted"
           >
             Quantity
           </label>
-          <div className="inline-flex items-center rounded-lg border border-slate-300 bg-white">
+          <div className="inline-flex items-center overflow-hidden rounded-control border border-subtle-strong bg-surface">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
               disabled={quantity <= 1 || disabled}
               aria-label="Decrease quantity"
-              className="h-9 w-9 flex items-center justify-center text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer rounded-l-lg"
+              className="cm-tap flex items-center justify-center text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink disabled:opacity-40 cursor-pointer"
             >
-              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+              <Minus className="h-4 w-4" aria-hidden="true" />
             </button>
             <input
               id="reserve-qty"
@@ -103,30 +103,30 @@ export function ReservePanel({
                   setQuantity(Math.min(maxQty, Math.max(1, val)));
                 }
               }}
-              className="h-9 w-12 text-center text-sm font-semibold text-slate-900 border-x border-slate-200 focus:outline-none"
+              className="h-11 w-14 border-x border-subtle text-center text-sm font-semibold text-ink focus:outline-none"
             />
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
               disabled={quantity >= maxQty || disabled}
               aria-label="Increase quantity"
-              className="h-9 w-9 flex items-center justify-center text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer rounded-r-lg"
+              className="cm-tap flex items-center justify-center text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink disabled:opacity-40 cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         <div className="text-right">
-          <p className="text-xs text-slate-500">Reservation total</p>
-          <p className="text-xl font-bold text-slate-900">
+          <p className="text-xs text-ink-subtle">Reservation total</p>
+          <p className="text-xl font-bold text-ink">
             {formatPriceCents(priceCents * quantity)}
           </p>
         </div>
       </div>
 
       <div>
-        <label htmlFor="reserve-notes" className="block text-xs font-medium text-slate-600 mb-1">
+        <label htmlFor="reserve-notes" className="mb-1.5 block text-xs font-medium text-ink-muted">
           Pickup note (optional)
         </label>
         <input
@@ -136,7 +136,7 @@ export function ReservePanel({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="e.g. Can meet outside CS lobby after 2 PM"
-          className="w-full h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm placeholder:text-slate-400 focus:border-indigo-500"
+          className="h-11 w-full rounded-control border border-subtle-strong bg-surface px-3.5 text-sm text-ink placeholder:text-ink-subtle transition-colors focus:border-brand-500"
         />
       </div>
 
@@ -144,7 +144,7 @@ export function ReservePanel({
         type="button"
         onClick={handleReserve}
         disabled={initialStock <= 0 || isPending || !authChecked}
-        className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        className="h-12 w-full cursor-pointer rounded-control bg-brand-600 px-5 text-sm font-semibold text-white shadow-card transition-colors hover:bg-brand-700 disabled:bg-subtle-strong disabled:text-ink-subtle disabled:cursor-not-allowed"
       >
         <ShoppingBag className="h-4 w-4" aria-hidden="true" />
         {!authChecked
@@ -161,9 +161,9 @@ export function ReservePanel({
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
+          className="flex items-start gap-2 rounded-control border border-danger-200 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700"
         >
-          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -171,18 +171,18 @@ export function ReservePanel({
       {successOrderId && (
         <div
           role="status"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800 space-y-2"
+          className="space-y-2 rounded-control border border-success-200 bg-success-50 p-3.5 text-sm text-success-800"
         >
           <div className="flex items-center gap-2 font-semibold">
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             Reservation confirmed!
           </div>
-          <p className="text-xs text-emerald-700">
+          <p className="text-xs text-success-700">
             Stock was atomically locked for your pickup. Track your order anytime.
           </p>
           <Link
             href={`/account/orders/${successOrderId}`}
-            className="inline-flex items-center font-semibold text-emerald-900 underline hover:no-underline text-xs"
+            className="inline-flex items-center text-xs font-semibold text-success-800 underline hover:no-underline"
           >
             View order details →
           </Link>

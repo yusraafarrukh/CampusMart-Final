@@ -4,8 +4,8 @@ export default function ShopLoading() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <div className="h-8 w-56 rounded-lg cm-skeleton" />
-        <div className="h-4 w-80 rounded cm-skeleton" />
+        <div className="cm-skeleton h-8 w-56 rounded-control" />
+        <div className="cm-skeleton h-4 w-80 rounded" />
       </div>
       <ProductGridSkeleton count={8} />
     </div>

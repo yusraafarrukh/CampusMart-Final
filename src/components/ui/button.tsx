@@ -5,18 +5,19 @@ type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger" | 
 type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm",
-  secondary: "bg-slate-900 text-white hover:bg-slate-800 shadow-sm",
-  accent: "bg-teal-600 text-white hover:bg-teal-700 shadow-sm",
-  outline: "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
-  ghost: "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
-  danger: "bg-rose-600 text-white hover:bg-rose-700 shadow-sm",
+  primary: "bg-brand-600 text-white hover:bg-brand-700 shadow-card",
+  secondary: "bg-ink text-white hover:bg-ink/90 shadow-card",
+  accent: "bg-accent-600 text-white hover:bg-accent-700 shadow-card",
+  outline: "border border-subtle-strong bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink",
+  ghost: "text-ink-muted hover:bg-surface-muted hover:text-ink",
+  danger: "bg-danger-600 text-white hover:bg-danger-700 shadow-card",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-xs rounded-lg gap-1.5",
-  md: "h-10 px-4 text-sm rounded-lg gap-2",
-  lg: "h-11 px-5 text-sm rounded-xl gap-2",
+  // sm is reserved for dense table rows; md/lg guarantee the 44px touch target.
+  sm: "h-9 px-3 text-xs rounded-control gap-1.5",
+  md: "h-11 px-4 text-sm rounded-control gap-2",
+  lg: "h-12 px-5 text-sm rounded-control gap-2",
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -42,3 +43,11 @@ export function Button({
     />
   );
 }
+
+/** Shared class recipe for link elements that must look like kit buttons. */
+export const buttonLinkClass = (variant: ButtonVariant = "primary", size: ButtonSize = "md") =>
+  cn(
+    "inline-flex items-center justify-center font-medium transition-colors cursor-pointer",
+    VARIANT_CLASSES[variant],
+    SIZE_CLASSES[size],
+  );

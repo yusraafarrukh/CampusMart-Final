@@ -25,7 +25,7 @@ export function ProductGallery({
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-panel border border-subtle bg-surface">
         <Image
           src={current.url}
           alt={current.alt || title}
@@ -45,10 +45,10 @@ export function ProductGallery({
               onClick={() => setSelected(idx)}
               aria-label={`View image ${idx + 1}`}
               aria-current={idx === selected ? "true" : undefined}
-              className={`relative aspect-square overflow-hidden rounded-xl border-2 transition-all cursor-pointer ${
+              className={`relative aspect-square overflow-hidden rounded-control border-2 transition-colors cursor-pointer ${
                 idx === selected
-                  ? "border-indigo-600 ring-2 ring-indigo-100"
-                  : "border-slate-200 hover:border-slate-300"
+                  ? "border-brand-600 ring-2 ring-brand-100"
+                  : "border-subtle hover:border-subtle-strong"
               }`}
             >
               <Image

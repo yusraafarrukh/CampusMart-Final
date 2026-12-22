@@ -1,6 +1,29 @@
 import { z } from "zod";
 import { parsePriceToCents } from "./format";
 
+/**
+ * Server-side allowlist for product image URLs.
+ * Accepted sources only:
+ *  - local static placeholders (/images/...)
+ *  - local development disk uploads (/api/uploads/...)
+ *  - seeded remote catalogue imagery (images.unsplash.com)
+ *  - production Vercel Blob assets (*.public.blob.vercel-storage.com)
+ * Anything else (arbitrary http URLs, data:, javascript:) is rejected so stored
+ * image references can never point at unvetted hosts.
+ */
+export function isAllowedProductImageUrl(url: string): boolean {
+  if (url.startsWith("/images/") || url.startsWith("/api/uploads/")) return true;
+  if (!url.startsWith("https://")) return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname === "images.unsplash.com") return true;
+    return parsed.hostname.endsWith(".public.blob.vercel-storage.com");
+  } catch {
+    return false;
+  }
+}
+
+
 export const loginSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address.").toLowerCase(),
   password: z.string().min(1, "Password is required."),
@@ -60,7 +83,10 @@ export const productFormSchema = z.object({
   images: z
     .array(
       z.object({
-        url: z.string().min(1),
+        url: z
+          .string()
+          .min(1)
+          .refine(isAllowedProductImageUrl, "Image URL must be an approved local or blob asset."),
         alt: z.string().max(160).optional().default(""),
         position: z.number().int().min(0).max(4),
       }),

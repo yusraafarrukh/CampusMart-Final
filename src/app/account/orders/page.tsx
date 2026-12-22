@@ -21,8 +21,8 @@ export default async function AccountOrdersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">My Orders</h1>
-        <p className="text-sm text-slate-600 mt-1">
+        <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">My Orders</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           Private reservation history rendered dynamically per request (never cached).
         </p>
       </div>
@@ -44,11 +44,11 @@ export default async function AccountOrdersPage() {
               <Link
                 key={order.id}
                 href={`/account/orders/${order.id}`}
-                className="block rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-indigo-300 hover:shadow-sm transition-all"
+                className="block rounded-card border border-subtle bg-surface p-5 shadow-card transition-all hover:border-brand-300 hover:shadow-raised"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div className="relative h-16 w-20 rounded-xl overflow-hidden bg-slate-100 shrink-0">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-control bg-surface-muted">
                       <Image
                         src={imgUrl}
                         alt={firstItem?.product.title ?? "Order item"}
@@ -58,27 +58,28 @@ export default async function AccountOrdersPage() {
                       />
                     </div>
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className="font-mono text-xs text-slate-500">
+                      <div className="mb-1 flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs text-ink-subtle">
                           #{order.id.slice(-10)}
                         </span>
                         <Badge variant={getOrderStatusBadgeVariant(order.status)}>
                           {getOrderStatusLabel(order.status)}
                         </Badge>
                       </div>
-                      <h2 className="text-sm font-bold text-slate-900 truncate">
+                      <h2 className="truncate text-sm font-bold text-ink">
                         {firstItem?.product.title ?? "Marketplace order"}
                       </h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {formatDateTime(order.createdAt)} · {order.items.length} item line{order.items.length !== 1 ? "s" : ""}
+                      <p className="mt-0.5 text-xs text-ink-subtle">
+                        {formatDateTime(order.createdAt)} · {order.items.length} item line
+                        {order.items.length !== 1 ? "s" : ""}
                       </p>
                     </div>
                   </div>
-                  <div className="text-left sm:text-right shrink-0">
-                    <p className="text-base font-extrabold text-slate-900">
+                  <div className="shrink-0 text-left sm:text-right">
+                    <p className="text-base font-extrabold text-ink">
                       {formatPriceCents(order.totalCents)}
                     </p>
-                    <p className="text-xs font-semibold text-indigo-600 mt-0.5">
+                    <p className="mt-0.5 text-xs font-semibold text-brand-600">
                       View details →
                     </p>
                   </div>

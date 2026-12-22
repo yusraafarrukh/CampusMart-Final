@@ -48,20 +48,20 @@ export function OrderStatusSelector({
 
   if (!hasOptions) {
     return (
-      <span className="text-xs font-semibold text-slate-500" title="Terminal status">
+      <span className="text-xs font-semibold text-ink-subtle" title="Terminal status">
         {STATUS_LABELS[currentStatus]} (final)
       </span>
     );
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <select
         aria-label="Update order status"
         value={status}
         disabled={isPending}
         onChange={(e) => handleChange(e.target.value as OrderStatus)}
-        className="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-800 disabled:opacity-50"
+        className="h-11 rounded-control border border-subtle-strong bg-surface px-2.5 text-xs font-semibold text-ink transition-colors disabled:opacity-50"
       >
         {allowed.map((option) => (
           <option key={option} value={option}>
@@ -69,7 +69,13 @@ export function OrderStatusSelector({
           </option>
         ))}
       </select>
-      {msg && <span className="text-[11px] font-medium text-emerald-700">{msg}</span>}
+      {msg && (
+        <span
+          className={msg === "Saved" ? "text-[11px] font-medium text-success-700" : "text-[11px] font-medium text-danger-700"}
+        >
+          {msg}
+        </span>
+      )}
     </div>
   );
 }
