@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
-import { redirect } from "next/navigation";
+import { createHash } from "node:crypto";
+import { isListingAttempt } from "@/lib/listing-visibility";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -51,103 +53,144 @@ function invalidateProductCaches(productId: string, vendorSlug: string, category
   revalidatePath(`/vendors/${vendorSlug}`);
 }
 
+function fieldFailure(field: "categoryId" | "images" | "price", message: string): VendorActionState {
+  return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: { [field]: [message] } };
+}
+
+function reportFailure(stage: string, error: unknown) {
+  unstable_rethrow(error);
+  const code = error instanceof Object && "code" in error && typeof error.code === "string" &&
+    /^P\d{4}$/.test(error.code) ? error.code : "unknown";
+  logger.error("vendor_product_failure", { stage, code });
+  return code;
+}
+
 export async function createProductAction(
   _prevState: VendorActionState,
   formData: FormData,
 ): Promise<VendorActionState> {
-  const ctx = await requireVendorContext();
+  let ctx;
+  try {
+    ctx = await requireVendorContext();
+  } catch (error) {
+    reportFailure("vendor", error);
+    return { ok: false, error: "Could not verify your storefront. Please try again." };
+  }
   if ("error" in ctx) return { ok: false, error: ctx.error };
 
-  const imagesRaw = formData.get("imagesJson");
+  // Retry the same nested write with the same primary key, scoped to the authenticated vendor.
+  const attempt = formData.get("attempt");
+  if (typeof attempt !== "string" || !isListingAttempt(attempt)) {
+    return { ok: false, error: "Check My Listings before reopening the new listing form." };
+  }
+  const id = createHash("sha256").update(ctx.vendor.id + ":" + attempt).digest("hex").slice(0, 32);
+
+  const raw = formData.get("imagesJson");
   let images: Array<{ url: string; alt: string; position: number }> = [];
-  if (typeof imagesRaw === "string" && imagesRaw.trim()) {
+  if (raw !== null) {
+    const invalid = fieldFailure("images", "Choose up to five valid images or remove them to continue.");
+    if (typeof raw !== "string") return invalid;
     try {
-      const parsedImgs = JSON.parse(imagesRaw);
-      if (Array.isArray(parsedImgs)) {
-        images = parsedImgs.slice(0, 5).map((img, idx) => ({
-          url: String(img.url || ""),
-          alt: String(img.alt || "").slice(0, 160),
-          position: idx,
-        }));
-      }
+      const list: unknown = JSON.parse(raw);
+      if (!Array.isArray(list) || list.length > 5) return invalid;
+      images = list.map((image, position) => ({
+        url: image?.url,
+        alt: typeof image?.alt === "string" ? image.alt.slice(0, 160) : "",
+        position,
+      }));
     } catch {
-      return { ok: false, error: "Invalid image list payload." };
+      return invalid;
     }
   }
 
+  const stock = formData.get("stock");
   const parsed = productFormSchema.safeParse({
-    title: formData.get("title"),
-    description: formData.get("description"),
-    categoryId: formData.get("categoryId"),
-    price: formData.get("price"),
-    stock: formData.get("stock"),
+    title: formData.get("title") ?? "",
+    description: formData.get("description") ?? "",
+    categoryId: formData.get("categoryId") ?? "",
+    price: formData.get("price") ?? "",
+    stock: typeof stock === "string" && stock.trim() ? stock : undefined,
     status: formData.get("status") ?? "PUBLISHED",
     isFeatured: formData.get("isFeatured") === "on" || formData.get("isFeatured") === "true",
     images,
   });
 
   if (!parsed.success) {
-    return {
-      ok: false,
-      error: "Please fix the highlighted fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
+    const fieldErrors = parsed.error.flatten().fieldErrors;
+    if (fieldErrors.stock) fieldErrors.stock = ["Enter a whole number from 0 to 100,000."];
+    if (fieldErrors.status) fieldErrors.status = ["Choose Draft or Published."];
+    if (fieldErrors.images) fieldErrors.images = ["Remove invalid images or upload them again."];
+    return { ok: false, error: "Please fix the highlighted fields.", fieldErrors };
   }
 
   const priceCents = parsePriceToCents(parsed.data.price);
-  if (!priceCents || priceCents <= 0) {
-    return { ok: false, error: "Price must be a valid positive amount." };
+  if (!priceCents) return fieldFailure("price", "Enter a positive price.");
+  let category;
+  try {
+    category = await prisma.category.findUnique({
+      where: { id: parsed.data.categoryId },
+      select: { id: true, path: true },
+    });
+  } catch (error) {
+    reportFailure("category", error);
+    return fieldFailure("categoryId", "Could not verify this category. Please try again.");
   }
+  if (!category) return fieldFailure("categoryId", "This category is unavailable. Choose another.");
 
-  const category = await prisma.category.findUnique({
-    where: { id: parsed.data.categoryId },
-    select: { id: true, path: true },
-  });
-  if (!category) {
-    return { ok: false, error: "Selected category does not exist." };
-  }
-
-  const validImages = (parsed.data.images ?? []).filter((img) =>
-    isAllowedProductImageUrl(img.url),
-  );
-
-  const product = await prisma.product.create({
-    data: {
-      vendorId: ctx.vendor.id,
-      categoryId: category.id,
-      title: parsed.data.title,
-      description: parsed.data.description,
-      priceCents,
-      stock: parsed.data.stock,
-      status: parsed.data.status,
-      isFeatured: parsed.data.isFeatured ?? false,
-      images: {
-        create:
-          validImages.length > 0
-            ? validImages.map((img, i) => ({
-                url: img.url,
-                alt: img.alt || parsed.data.title,
-                position: i,
-              }))
-            : [
-                {
-                  url: `/images/cat-${category.path.split("/")[0] === "dorm-living" ? "dorm" : category.path.split("/")[0]}.svg`,
-                  alt: parsed.data.title,
-                  position: 0,
-                },
-              ],
+  const root = category.path.split("/")[0];
+  const data = parsed.data;
+  const rows = images.length
+    ? images.map(img => ({ ...img, alt: img.alt || data.title }))
+    : [{ url: "/images/cat-" + (root === "dorm-living" ? "dorm" : root) + ".svg", alt: data.title, position: 0 }];
+  let recovered = false;
+  try {
+    await prisma.product.create({
+      data: {
+        id,
+        vendorId: ctx.vendor.id,
+        categoryId: category.id,
+        title: data.title,
+        description: data.description,
+        priceCents,
+        stock: data.stock,
+        status: data.status,
+        isFeatured: data.isFeatured,
+        images: { create: rows },
       },
-    },
-    select: { id: true },
-  });
+      select: { id: true },
+    });
+  } catch (error) {
+    const code = reportFailure("insert", error);
+    // A lost acknowledgement or concurrent retry can leave the row committed.
+    try {
+      recovered = !!await prisma.product.findFirst({
+        where: { id, vendorId: ctx.vendor.id },
+        select: { id: true },
+      });
+    } catch (lookupError) {
+      reportFailure("confirm", lookupError);
+    }
+    if (!recovered) {
+      if (code === "P2003" || code === "P2025") {
+        return fieldFailure("categoryId", "Check your storefront and choose an available category.");
+      }
+      return {
+        ok: false,
+        error: "We couldn't confirm the save. Check My Listings first. If missing, retry this same form.",
+      };
+    }
+  }
 
-  invalidateProductCaches(product.id, ctx.vendor.slug, category.path);
-  logger.info("vendor_product_created", {
-    vendorId: ctx.vendor.id,
-    productId: product.id,
-  });
-
-  redirect(`/vendor/products?created=1`);
+  const query = new URLSearchParams({ created: "1", listing: id });
+  if (recovered) query.set("recovered", "1");
+  try {
+    invalidateProductCaches(id, ctx.vendor.slug, category.path);
+  } catch (error) {
+    reportFailure("cache", error);
+    query.set("refresh", "delayed");
+  }
+  logger.info(recovered ? "vendor_product_confirmed" : "vendor_product_created", { productId: id });
+  redirect("/vendor/products?" + query.toString());
 }
 
 export async function updateProductAction(

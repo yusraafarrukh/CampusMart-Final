@@ -37,22 +37,21 @@ function hasValidMagicBytes(buf: Buffer, mime: string): boolean {
   return false;
 }
 
-/**
- * Vendor image upload (M3.6).
- *
- * Production: images are stored in Vercel Blob when BLOB_READ_WRITE_TOKEN is
- * present, returning a durable public URL on *.public.blob.vercel-storage.com.
- * Local development (no token) keeps the original disk fallback under
- * UPLOAD_DIR, served by GET /api/uploads/[filename].
- *
- * Every guard is enforced before any storage write, identically for both
- * backends: authenticated vendor/admin role, multipart body, MIME allowlist,
- * 1 byte–2 MB size bound, and magic-byte verification of the actual bytes.
- * The five-image-per-product cap is enforced by product validation, which now
- * accepts only allowlisted local/unsplash/blob image URLs.
- */
 export async function POST(request: NextRequest) {
   return withTiming("api_upload_image", { method: "POST", route: "/api/upload" }, async () => {
+    try {
+      return await handleUpload(request);
+    } catch {
+      logger.error("upload_image_unexpected_failure");
+      return NextResponse.json(
+        { ok: false, error: "Could not upload this image. Please try again." },
+        { status: 500 },
+      );
+    }
+  });
+}
+
+async function handleUpload(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
@@ -65,7 +64,14 @@ export async function POST(request: NextRequest) {
   try {
     formData = await request.formData();
   } catch {
-    return NextResponse.json({ ok: false, error: "Invalid multipart form data." }, { status: 400 });
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Invalid multipart form data. Keep each image within 2 MB and retry the upload.",
+      },
+      { status: 400 },
+    );
   }
 
   const file = formData.get("file");
@@ -97,21 +103,47 @@ export async function POST(request: NextRequest) {
   }
 
   const safeName = `${randomUUID()}.${ext}`;
-  const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+  const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  const storeId = process.env.BLOB_STORE_ID?.trim();
+  const unavailable = "Image uploads are temporarily unavailable. You can continue without an image.";
 
-  // Production path: durable object storage with immutable cache headers.
-  if (blobToken) {
-    const blob = await put(safeName, buffer, {
-      access: "public",
-      contentType: file.type,
-      addRandomSuffix: true,
-      cacheControlMaxAge: 31536000,
-    });
+  if (token || storeId) {
+    // A store ID selects the store. The SDK must independently resolve a
+    // runtime OIDC identity. Never accept credentials from the form.
+    try {
+      const blob = await put(safeName, buffer, {
+        ...(token ? { token } : { storeId }),
+        access: "public",
+        contentType: file.type,
+        addRandomSuffix: true,
+        cacheControlMaxAge: 31536000,
+      });
+      logger.info("upload_image_blob_saved", { sizeBytes: buffer.length, mime: file.type });
+      return NextResponse.json(
+        { ok: true, url: blob.url, filename: safeName, sizeBytes: buffer.length },
+        { status: 201 },
+      );
+    } catch {
+      logger.error("upload_image_blob_failed", { auth: token ? "token" : "oidc" });
+      return NextResponse.json({ ok: false, error: unavailable }, { status: 502 });
+    }
+  }
 
-    logger.info("upload_image_blob_saved", {
+  if (process.env.NODE_ENV === "production") {
+    logger.error("upload_image_blob_unconfigured");
+    return NextResponse.json({ ok: false, error: unavailable }, { status: 503 });
+  }
+
+  // Development fallback: local disk write served by /api/uploads/[filename].
+  const uploadDir = path.resolve(process.cwd(), process.env.UPLOAD_DIR || "storage/uploads");
+  try {
+    await mkdir(uploadDir, { recursive: true });
+    const targetPath = path.join(uploadDir, safeName);
+    await writeFile(targetPath, buffer, { flag: "wx" });
+
+    logger.info("upload_image_saved", {
       userId: user.id,
       filename: safeName,
-      blobUrl: blob.url,
       sizeBytes: buffer.length,
       mime: file.type,
     });
@@ -119,36 +151,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         ok: true,
-        url: blob.url,
+        url: `/api/uploads/${safeName}`,
         filename: safeName,
         sizeBytes: buffer.length,
       },
       { status: 201 },
     );
+  } catch {
+    logger.error("upload_image_disk_failed");
+    return NextResponse.json(
+      { ok: false, error: "Could not save the uploaded image locally. Please try again." },
+      { status: 500 },
+    );
   }
-
-  // Development fallback: local disk write served by /api/uploads/[filename].
-  const uploadDir = path.resolve(process.cwd(), process.env.UPLOAD_DIR || "storage/uploads");
-  await mkdir(uploadDir, { recursive: true });
-
-  const targetPath = path.join(uploadDir, safeName);
-  await writeFile(targetPath, buffer, { flag: "wx" });
-
-  logger.info("upload_image_saved", {
-    userId: user.id,
-    filename: safeName,
-    sizeBytes: buffer.length,
-    mime: file.type,
-  });
-
-  return NextResponse.json(
-    {
-      ok: true,
-      url: `/api/uploads/${safeName}`,
-      filename: safeName,
-      sizeBytes: buffer.length,
-    },
-    { status: 201 },
-  );
-  });
 }

@@ -1,3 +1,4 @@
+import { listingVisibility } from "@/lib/listing-visibility";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -25,9 +26,9 @@ export const metadata: Metadata = {
 export default async function VendorProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ created?: string }>;
+  searchParams: Promise<{ created?: string; listing?: string; refresh?: string; recovered?: string }>;
 }) {
-  const { created } = await searchParams;
+  const { created, listing, refresh, recovered } = await searchParams;
   const user = await requireRole(["VENDOR", "ADMIN"], "/vendor/products");
   const vendor = user.vendor;
 
@@ -40,6 +41,7 @@ export default async function VendorProductsPage({
   }
 
   const products = await getVendorProducts(vendor.id);
+  const saved = created === "1" && products.find(product => product.id === listing);
 
   return (
     <div className="space-y-6">
@@ -49,8 +51,7 @@ export default async function VendorProductsPage({
             My Listings ({products.length})
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Edit prices, update stock, or click Publish Now to invalidate cached catalogue pages
-            immediately.
+            {listingVisibility(vendor.status, "PUBLISHED")} Drafts remain hidden.
           </p>
         </div>
         <Link
@@ -62,9 +63,11 @@ export default async function VendorProductsPage({
         </Link>
       </div>
 
-      {created && (
-        <Alert variant="success" title="Listing created">
-          Product created and catalogue cache updated!
+      {saved && (
+        <Alert variant="success" title={recovered === "1" ? "Listing already saved" : "Listing created"}>
+          {saved.title}. {listingVisibility(vendor.status, saved.status)}
+          {recovered === "1" && " Review the saved details. Later changes were not applied."}
+          {refresh === "delayed" && " Catalogue refresh is delayed. You do not need to resubmit."}
         </Alert>
       )}
 

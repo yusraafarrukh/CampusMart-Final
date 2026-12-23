@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ImagePlus, Trash2, UploadCloud } from "lucide-react";
@@ -8,6 +8,7 @@ import type { VendorActionState } from "@/actions/vendor";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
+import { uploadSelection } from "@/lib/product-upload";
 
 interface CategoryOption {
   id: string;
@@ -25,6 +26,7 @@ interface ProductFormProps {
   categories: CategoryOption[];
   action: (prev: VendorActionState, formData: FormData) => Promise<VendorActionState>;
   submitLabel: string;
+  attempt?: string;
   initial?: {
     title: string;
     description: string;
@@ -43,46 +45,45 @@ export function ProductEditorForm({
   categories,
   action,
   submitLabel,
+  attempt,
   initial,
 }: ProductFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const [attemptId] = useState(attempt);
+  const [values, setValues] = useState({
+    title: initial?.title ?? "",
+    description: initial?.description ?? "",
+    categoryId: initial?.categoryId ?? categories[0]?.id ?? "",
+    stock: String(initial?.stock ?? 1),
+    price: initial?.price ?? "",
+    status: initial?.status === "DRAFT" ? "DRAFT" : "PUBLISHED",
+    isFeatured: initial?.isFeatured ?? false,
+  });
+
+  function field(name: Exclude<keyof typeof values, "isFeatured">) {
+    return {
+      value: values[name],
+      error: state.fieldErrors?.[name]?.[0],
+      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+        const value = event.currentTarget.value;
+        setValues(prev => ({ ...prev, [name]: value }));
+      },
+    };
+  }
+
   const [images, setImages] = useState<ProductImageDraft[]>(initial?.images ?? []);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? []);
-    if (files.length === 0) return;
-
-    if (images.length + files.length > 5) {
-      setUploadError("You can upload a maximum of 5 images per product.");
-      return;
-    }
-
     setUploadError(null);
     setUploading(true);
     try {
-      const uploaded: ProductImageDraft[] = [];
-      for (const file of files) {
-        const fd = new FormData();
-        fd.append("file", file);
-        const res = await fetch("/api/upload", { method: "POST", body: fd });
-        const json = (await res.json()) as { ok: boolean; url?: string; error?: string };
-        if (!res.ok || !json.ok || !json.url) {
-          throw new Error(json.error || "Upload failed.");
-        }
-        uploaded.push({
-          url: json.url,
-          alt: file.name.replace(/\.[^.]+$/, ""),
-          position: images.length + uploaded.length,
-        });
-      }
-      setImages((prev) => [...prev, ...uploaded].slice(0, 5));
-    } catch (err) {
-      setUploadError(err instanceof Error ? err.message : "Could not upload image.");
+      const { uploaded, error } = await uploadSelection(e.currentTarget, images.length);
+      if (uploaded.length) setImages((prev) => [...prev, ...uploaded]);
+      setUploadError(error);
     } finally {
       setUploading(false);
-      e.target.value = "";
     }
   }
 
@@ -95,8 +96,22 @@ export function ProductEditorForm({
   return (
     <form
       action={formAction}
+      onSubmit={event => {
+        // Dispatch manually to avoid React resetting selects and checkboxes on a rejected save.
+        event.preventDefault();
+        if (isPending || uploading) return;
+        if (attemptId) {
+          // Keep the same submission identity on reload after a lost response.
+          const url = new URL(window.location.href);
+          url.searchParams.set("attempt", attemptId);
+          window.history.replaceState(null, "", url);
+        }
+        const data = new FormData(event.currentTarget);
+        startTransition(() => formAction(data));
+      }}
       className="space-y-6 rounded-panel border border-subtle bg-surface p-6 shadow-card sm:p-8"
     >
+      {attemptId && <input type="hidden" name="attempt" value={attemptId} />}
       <input type="hidden" name="imagesJson" value={JSON.stringify(images)} />
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -107,18 +122,17 @@ export function ProductEditorForm({
           required
           minLength={3}
           maxLength={120}
-          defaultValue={initial?.title}
+          {...field("title")}
           placeholder="e.g. Second-Hand Calculus Textbook (9th Edition)"
           label="Product title"
           wrapClassName="md:col-span-2"
-          error={state.fieldErrors?.title?.[0]}
         />
 
         <Select
           id="prod-category"
           name="categoryId"
           required
-          defaultValue={initial?.categoryId ?? categories[0]?.id}
+          {...field("categoryId")}
           label="Category"
         >
           {categories.map((cat) => {
@@ -139,10 +153,9 @@ export function ProductEditorForm({
             type="text"
             inputMode="decimal"
             required
-            defaultValue={initial?.price}
+            {...field("price")}
             placeholder="24.99"
             label="Price ($)"
-            error={state.fieldErrors?.price?.[0]}
           />
           <Input
             id="prod-stock"
@@ -151,7 +164,7 @@ export function ProductEditorForm({
             min={0}
             max={100000}
             required
-            defaultValue={initial?.stock ?? 1}
+            {...field("stock")}
             label="Stock qty"
           />
         </div>
@@ -163,20 +176,19 @@ export function ProductEditorForm({
           required
           minLength={10}
           maxLength={2500}
-          defaultValue={initial?.description}
+          {...field("description")}
           placeholder="Describe condition, edition, included accessories, and where buyers can pick it up."
           label="Description & campus pickup details"
           wrapClassName="md:col-span-2"
-          error={state.fieldErrors?.description?.[0]}
         />
 
         <Select
           id="prod-status"
           name="status"
-          defaultValue={initial?.status === "DRAFT" ? "DRAFT" : "PUBLISHED"}
+          {...field("status")}
           label="Listing status"
         >
-          <option value="PUBLISHED">Published (visible in catalogue)</option>
+          <option value="PUBLISHED">Published (requires an approved storefront)</option>
           <option value="DRAFT">Draft (hidden)</option>
         </Select>
 
@@ -184,7 +196,11 @@ export function ProductEditorForm({
           <input
             type="checkbox"
             name="isFeatured"
-            defaultChecked={initial?.isFeatured ?? false}
+            checked={values.isFeatured}
+            onChange={event => {
+              const isFeatured = event.currentTarget.checked;
+              setValues(prev => ({ ...prev, isFeatured }));
+            }}
             className="h-4 w-4 rounded border-subtle-strong text-brand-600"
           />
           Highlight as featured listing
@@ -211,16 +227,16 @@ export function ProductEditorForm({
               type="file"
               accept="image/jpeg,image/png,image/webp"
               multiple
-              disabled={uploading || images.length >= 5}
+              disabled={isPending || uploading || images.length >= 5}
               onChange={handleFileChange}
               className="sr-only"
             />
           </label>
         </div>
 
-        {uploadError && (
+        {(uploadError || state.fieldErrors?.images?.[0]) && (
           <Alert variant="danger" title="Upload failed">
-            {uploadError}
+            {uploadError || state.fieldErrors?.images?.[0]}
           </Alert>
         )}
 
@@ -240,6 +256,7 @@ export function ProductEditorForm({
                 />
                 <button
                   type="button"
+                  disabled={uploading || isPending}
                   onClick={() => removeImage(idx)}
                   aria-label="Remove image"
                   className="absolute top-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-control bg-ink/75 text-white transition-colors hover:bg-danger-600 cursor-pointer"
@@ -255,6 +272,7 @@ export function ProductEditorForm({
       {state.error && (
         <Alert variant="danger" title="Could not save listing">
           {state.error}
+          {attemptId && <Link href="/vendor/products" target="_blank" className="ml-2 underline">Check My Listings</Link>}
         </Alert>
       )}
 

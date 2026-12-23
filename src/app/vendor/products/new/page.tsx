@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { Alert } from "@/components/ui/alert";
+import { isListingAttempt, listingVisibility } from "@/lib/listing-visibility";
 import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth";
 import { getAllCategories } from "@/lib/queries/marketplace";
@@ -10,8 +13,14 @@ export const metadata: Metadata = {
   title: "Add New Product",
 };
 
-export default async function NewVendorProductPage() {
-  await requireRole(["VENDOR", "ADMIN"], "/vendor/products/new");
+export default async function NewVendorProductPage({
+  searchParams,
+}: { searchParams: Promise<{ attempt?: string }> }) {
+  const user = await requireRole(["VENDOR", "ADMIN"], "/vendor/products/new");
+  if (!user.vendor) {
+    return <Alert variant="warning" title="No storefront linked">A linked storefront is required to create listings.</Alert>;
+  }
+  const { attempt } = await searchParams;
   const categories = await getAllCategories();
 
   return (
@@ -21,14 +30,18 @@ export default async function NewVendorProductPage() {
           Create new listing
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Publish a product to your storefront with up to 5 validated images.
+          Add up to five images or leave them blank to use a category image.
         </p>
       </div>
 
+      <Alert variant={user.vendor.status === "APPROVED" ? "info" : "warning"} title="Listing visibility">
+        {listingVisibility(user.vendor.status, "PUBLISHED")} Drafts remain hidden.
+      </Alert>
       <ProductEditorForm
+        attempt={typeof attempt === "string" && isListingAttempt(attempt) ? attempt : randomUUID()}
         categories={categories}
         action={createProductAction}
-        submitLabel="Create & publish listing"
+        submitLabel="Save listing"
       />
     </div>
   );

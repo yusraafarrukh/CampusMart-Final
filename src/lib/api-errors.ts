@@ -60,3 +60,33 @@ export function statusForActionResult(
   if (result.conflict) return 409;
   return statusForError(result.error ?? "");
 }
+
+/**
+ * Safely interprets a fetch response body for upload flows.
+ * Route failures (proxy HTML error pages, empty 413/502 bodies) must never
+ * crash client JSON parsing with "Unexpected end of JSON input"; instead we
+ * return a normalized error shaped like the API's own { ok, error } envelope.
+ */
+export function parseUploadResponse(
+  status: number,
+  rawBody: string,
+): { ok: boolean; url?: string; error?: string } {
+  const text = typeof rawBody === "string" ? rawBody.trim() : "";
+  if (text.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(text) as { ok?: boolean; url?: string; error?: string };
+      return {
+        ok: parsed.ok === true && status >= 200 && status < 300 &&
+          typeof parsed.url === "string" && parsed.url.trim().length > 0,
+        url: typeof parsed.url === "string" ? parsed.url : undefined,
+        error: typeof parsed.error === "string" ? parsed.error : undefined,
+      };
+    } catch {
+      // Fall through to the status-aware fallback below.
+    }
+  }
+  return {
+    ok: false,
+    error: `Upload failed (HTTP ${status}). The server did not return a JSON response.`,
+  };
+}
