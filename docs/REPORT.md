@@ -359,9 +359,9 @@ Configured via `DATABASE_URL` with `?connection_limit=10` and a global singleton
 
 ## 18. Individual Contribution Statement (Template)
 
-- **Member 1:** *(fill in name, roll number, and owned modules / PRs)*
-- **Member 2:** *(fill in name, roll number, and owned modules / PRs)*
-- **Member 3:** *(fill in name, roll number, and owned modules / PRs)*
+- **Member 1:** *(Yousra Farrukh, SP24-BAI-057)*
+- **Member 2:** *(Arika Raza, SP24-BAI-009)*
+- **Member 3:** *(Muhammad Qasim, SP24-BAI-037)*
 
 ## 19. Conclusion
 
