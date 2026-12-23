@@ -190,7 +190,7 @@ This project follows a **pull-request-based workflow**:
 
 ## Deployment (Vercel + Neon + Blob)
 
-Production deploy target is Vercel with Neon PostgreSQL and a Vercel Blob store. The deployed URL is: **https://campusmart-csc337.vercel.app** *(placeholder — replace with the real deployment URL after first deploy)*.
+Production deploy target is Vercel with Neon PostgreSQL and a Vercel Blob store. The deployed URL is: **[https://campusmart-csc337.vercel.app](https://campus-mart-final.vercel.app/)**.
 
 Outline:
 1. Provision a Neon project; copy the **pooled** connection string into `DATABASE_URL` (`pgbouncer=true&connection_limit=1`) and the **direct** string into `DIRECT_URL`.
